@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>J.A.R.V.I.S.</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body class="booting">
+
+  <!-- Animated backdrop. The still wallpaper stays underneath as the poster /
+       fallback, so the HUD never sits on bare black if the video can't play. -->
+  <div class="backdrop"></div>
+  <video class="backdrop-video" id="backdrop-video" autoplay muted loop playsinline
+         poster="wallpaper.jpg" preload="auto">
+    <source src="bg.mp4" type="video/mp4" />
+  </video>
+  <div class="backdrop-tint"></div>
+  <div class="grid-overlay"></div>
+  <div class="vignette"></div>
+
+  <svg class="frame" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+    <path class="frame-line" d="M 8 70 L 8 8 L 110 8" />
+    <path class="frame-line" d="M 890 8 L 992 8 L 992 70" />
+    <path class="frame-line" d="M 992 930 L 992 992 L 890 992" />
+    <path class="frame-line" d="M 110 992 L 8 992 L 8 930" />
+  </svg>
+
+  <main class="hud">
+
+    <!-- LEFT RAIL: identity, status, telemetry, clock -->
+    <aside class="rail rail-left">
+      <div class="brand">
+        <h1 class="wordmark">J·A·R·V·I·S</h1>
+        <div class="brand-sub">MK I · PHASE 0</div>
+      </div>
+
+      <div class="clock">
+        <div class="clock-time" id="tel-time">--:--:--</div>
+        <div class="clock-date" id="tel-date">—</div>
+      </div>
+
+      <section class="block">
+        <header class="block-head"><span>STATUS</span><i></i></header>
+        <div class="status-line">
+          <span class="status-dot" id="status-dot" data-state="idle"></span>
+          <span class="status" id="status" data-state="idle">STANDBY</span>
+        </div>
+      </section>
+
+      <section class="block">
+        <header class="block-head"><span>TELEMETRY</span><i></i></header>
+        <div class="tel-row"><span class="tel-key">OPEN</span><span class="tel-val" id="tel-open">00</span></div>
+        <div class="tel-row"><span class="tel-key">DONE</span><span class="tel-val" id="tel-done">00</span></div>
+        <div class="tel-row"><span class="tel-key">MIC</span><span class="tel-val" id="tel-mic">STANDBY</span></div>
+        <div class="tel-row"><span class="tel-key">INPUT</span><span class="tel-val" id="tel-src">KEYBOARD</span></div>
+        <div class="tel-row"><span class="tel-key">BRAIN</span><span class="tel-val" id="tel-brain">LOCAL</span></div>
+        <div class="tel-row"><span class="tel-key">VISION</span><span class="tel-val" id="tel-vision">OFF</span></div>
+      </section>
+
+      <button class="fs-btn" id="fs-btn" type="button">⛶ FULLSCREEN <kbd>F</kbd></button>
+    </aside>
+
+    <!-- CENTRE: the atom -->
+    <section class="stage">
+      <div class="orb-wrap"><canvas id="orb"></canvas></div>
+      <div class="interim" id="interim"></div>
+      <div class="reply" id="reply"></div>
+    </section>
+
+    <!-- RIGHT RAIL: tasks + activity log -->
+    <aside class="rail rail-right">
+      <section class="block block-grow">
+        <header class="block-head"><span>TASK REGISTRY</span><i></i><b id="tasks-count">00</b></header>
+        <ul class="task-list" id="task-list"></ul>
+      </section>
+
+      <section class="block block-grow">
+        <header class="block-head"><span>ACTIVITY LOG</span><i></i></header>
+        <ul class="log-list" id="log-list"></ul>
+      </section>
+    </aside>
+
+    <!-- BOTTOM: command bar -->
+    <footer class="cmdbar">
+      <span class="hint">HOLD <kbd>SPACE</kbd> TO SPEAK</span>
+      <form class="cmd-form" id="text-form" autocomplete="off">
+        <span class="cmd-caret">&gt;</span>
+        <input id="text-input" type="text" placeholder="type a command" autocomplete="off" />
+        <button type="submit" aria-label="Execute">&#9654;</button>
+      </form>
+    </footer>
+
+  </main>
+
+  <div class="boot" id="boot">
+    <div class="boot-sweep"></div>
+    <div class="boot-text">
+      <span class="boot-line" style="--d:0.15s">STARK INDUSTRIES · PERSONAL ASSISTANT</span>
+      <span class="boot-line" style="--d:0.45s">CALIBRATING AUDIO INTERFACE</span>
+      <span class="boot-line boot-ok" style="--d:0.85s">SYSTEMS ONLINE</span>
+    </div>
+  </div>
+
+  <script src="store.js"></script>
+  <script src="screen.js"></script>
+  <script src="handlers/tasks.js"></script>
+  <script src="handlers/vision.js"></script>
+  <script src="router.js"></script>
+  <script src="stt.js"></script>
+  <script src="tts.js"></script>
+  <script src="parser.js"></script>
+  <script src="audio-meter.js"></script>
+  <script src="orb.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
