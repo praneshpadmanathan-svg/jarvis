@@ -10,7 +10,7 @@
   --ink: #dff3f0;
   --ink-dim: rgba(223, 243, 240, 0.42);
   --mono: Consolas, "SF Mono", "Cascadia Mono", ui-monospace, Menlo, monospace;
-  --rail: 250px;
+  --rail: clamp(230px, 19vw, 320px);
 }
 
 * { box-sizing: border-box; }
@@ -30,7 +30,7 @@ html, body {
 
 .backdrop {
   position: fixed; inset: 0; z-index: 0;
-  background: url("wallpaper.jpg") center / cover no-repeat;
+  background: url("poster.jpg") center / cover no-repeat;
   filter: saturate(0.7) brightness(0.4) blur(1.5px);
   transform: scale(1.04);
 }
@@ -85,8 +85,8 @@ html, body {
   display: grid;
   grid-template-columns: var(--rail) 1fr var(--rail);
   grid-template-rows: 1fr auto;
-  gap: 0 26px;
-  padding: 26px 30px 20px;
+  gap: 0 clamp(20px, 3vw, 48px);
+  padding: 26px clamp(24px, 4vw, 68px) 20px;
 }
 
 .rail, .stage, .cmdbar {
@@ -126,6 +126,12 @@ html, body {
 .block { display: flex; flex-direction: column; min-height: 0; }
 .block-grow { flex: 1 1 0; }
 
+/* The right rail anchors at both ends: the registry grows from the top, the
+   log is pinned to the bottom. Letting both grow equally left the log floating
+   in the vertical middle whenever the task list was short. */
+.rail-right .block-tasks { flex: 1 1 auto; }
+.rail-right .block-log { flex: 0 0 auto; max-height: 38%; margin-top: auto; }
+
 .block-head {
   display: flex; align-items: center; gap: 9px;
   font-size: 8.5px; letter-spacing: 0.3em; color: var(--teal);
@@ -163,7 +169,7 @@ html, body {
 }
 
 .orb-wrap {
-  width: min(64vh, 620px); height: min(64vh, 620px);
+  width: min(70vh, 700px); height: min(70vh, 700px);
   max-width: 100%; flex-shrink: 1; position: relative;
 }
 #orb { width: 100%; height: 100%; display: block; }

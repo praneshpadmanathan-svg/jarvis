@@ -45,6 +45,22 @@ npm install -g @anthropic-ai/claude-code
 Claude Code is invoked with `--allowed-tools Read,Glob,Grep` — read-only. A
 misheard sentence cannot write files or run shell commands.
 
+## Deploying
+
+The HUD is static, so it hosts anywhere — this repo deploys to Vercel as-is with
+no build step (see `vercel.json`).
+
+**What works on the hosted version:** the full HUD, the atom, hold-to-talk voice,
+the regex parser, and tasks in `localStorage`.
+
+**What does not:** `/api/parse` and `/api/vision`. Both shell out to the Claude
+Code CLI running on *your* machine under *your* subscription — there is no CLI
+and no subscription on a serverless host, so the hosted build reports
+`BRAIN: LOCAL` and screen vision is unavailable. It degrades quietly rather than
+erroring: `/api/status` 404s and the parser stays on regex.
+
+Run `node server.js` locally for the full thing.
+
 ## Architecture
 
 ```
@@ -77,9 +93,8 @@ Phase 1 without touching call sites.
 - `webkitSpeechRecognition` is Google-key-backed and will not survive into the
   Tauri webview — hence the seam.
 - The backdrop video is ~16 MB. Swap `bg.mp4` for any loop you prefer;
-  `wallpaper.jpg` is the poster/fallback.
+  `poster.jpg` is the poster/fallback.
 
 ## Credits
 
-- Backdrop loop: [Pexels](https://www.pexels.com) (free licence, no attribution required).
-- `wallpaper.jpg` is the user's own desktop wallpaper, by Mikael Gustafsson. Local use only.
+- Backdrop loop and `poster.jpg` (a frame from it): [Pexels](https://www.pexels.com) (free licence, no attribution required).
