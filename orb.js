@@ -157,9 +157,10 @@ window.JARVIS = window.JARVIS || {};
       ctx.strokeStyle = rgba(color, alpha);
       ctx.lineWidth = lw;
       ctx.lineCap = 'round';
+      const r = Math.max(0, radius);
       for (const [from, to] of segs) {
         ctx.beginPath();
-        ctx.arc(0, 0, radius, from, to);
+        ctx.arc(0, 0, r, from, to);
         ctx.stroke();
       }
       ctx.restore();
@@ -194,7 +195,9 @@ window.JARVIS = window.JARVIS || {};
       ctx.restore();
 
       // Hot centre.
-      const coreR = baseR * (0.62 + lvl * 0.18 + (state === 'thinking' ? 0.06 * Math.sin(t * 8) : 0));
+      // Clamped: canvas throws IndexSizeError on a negative arc radius, which
+      // kills the whole render loop for one bad frame.
+      const coreR = Math.max(0, baseR * (0.62 + lvl * 0.18 + (state === 'thinking' ? 0.06 * Math.sin(t * 8) : 0)));
       const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
       core.addColorStop(0, 'rgba(255,255,255,0.98)');
       core.addColorStop(0.4, rgba(accent, 0.9));
