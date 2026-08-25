@@ -220,9 +220,25 @@
   // the wallpaper poster instead of a black rectangle.
   const bgVideo = document.getElementById('backdrop-video');
   if (bgVideo) {
-    const reveal = () => bgVideo.classList.add('is-ready');
-    if (bgVideo.readyState >= 3) reveal();
-    else bgVideo.addEventListener('canplay', reveal, { once: true });
+    // The loop is a big file, so 'canplay' alone can be seconds away and the
+    // still wallpaper sits there looking like the video is broken. Reveal on
+    // whichever readiness event lands first, and nudge play() ourselves —
+    // autoplay is muted so it is allowed, but a throttled tab can still
+    // arrive paused with frames already decoded.
+    let revealed = false;
+    const reveal = () => {
+      if (revealed) return;
+      revealed = true;
+      bgVideo.classList.add('is-ready');
+    };
+    const nudge = () => {
+      if (bgVideo.readyState >= 2) reveal();
+      if (bgVideo.paused) bgVideo.play().catch(() => { /* autoplay refused; the frame still shows */ });
+    };
+    for (const ev of ['loadeddata', 'canplay', 'canplaythrough', 'playing']) {
+      bgVideo.addEventListener(ev, nudge);
+    }
+    nudge();
     bgVideo.addEventListener('error', () => log('Backdrop video failed; using still wallpaper.', false), { once: true });
   }
 

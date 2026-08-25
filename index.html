@@ -12,7 +12,7 @@
        fallback, so the HUD never sits on bare black if the video can't play. -->
   <div class="backdrop"></div>
   <video class="backdrop-video" id="backdrop-video" autoplay muted loop playsinline
-         poster="wallpaper.jpg" preload="auto">
+         poster="poster.jpg" preload="auto">
     <source src="bg.mp4" type="video/mp4" />
   </video>
   <div class="backdrop-tint"></div>
@@ -70,12 +70,12 @@
 
     <!-- RIGHT RAIL: tasks + activity log -->
     <aside class="rail rail-right">
-      <section class="block block-grow">
+      <section class="block block-grow block-tasks">
         <header class="block-head"><span>TASK REGISTRY</span><i></i><b id="tasks-count">00</b></header>
         <ul class="task-list" id="task-list"></ul>
       </section>
 
-      <section class="block block-grow">
+      <section class="block block-grow block-log">
         <header class="block-head"><span>ACTIVITY LOG</span><i></i></header>
         <ul class="log-list" id="log-list"></ul>
       </section>
