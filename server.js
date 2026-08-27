@@ -117,6 +117,17 @@ function intentPrompt(transcript) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
 
+  // Same handler Vercel runs in production, so the wall behaves identically
+  // here and on the deployed site.
+  if (req.method === 'GET' && url.pathname === '/api/feed') {
+    try {
+      await require('./api/feed.js')({ query: { src: url.searchParams.get('src') } }, res);
+    } catch (err) {
+      json(res, 500, { ok: false, error: err.message });
+    }
+    return;
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/status') {
     json(res, 200, { available: !!findCli(), model: MODEL, tools: ALLOWED_TOOLS });
     return;

@@ -45,6 +45,34 @@ npm install -g @anthropic-ai/claude-code
 Claude Code is invoked with `--allowed-tools Read,Glob,Grep` — read-only. A
 misheard sentence cannot write files or run shell commands.
 
+## The wall
+
+`wall.html` is a personal start page — live feeds, a task screenshot slot, and a
+drawn backdrop. Set it as your browser homepage.
+
+Feeds come from `/api/feed?src=<group>` (`biology`, `premed`, `tennis`,
+`tennis_news`, `fun`). The browser cannot fetch YouTube or ESPN directly —
+neither sends `Access-Control-Allow-Origin` — so `api/feed.js` fetches them
+server-side, where CORS does not apply. It runs as a Vercel function in
+production and inside `server.js` locally, from the same file.
+
+Two things worth knowing before editing it:
+
+- **Sources are a keyed allowlist**, never a caller-supplied URL. An endpoint
+  that fetches whatever it is handed is an open proxy anyone can point at
+  internal addresses.
+- **Mixed-topic channels are filtered.** Crash Course and Professor Dave cover
+  history and engineering too, so pulling their feeds wholesale put "Medieval
+  Poland" in the biology panel. `ON_TOPIC` lists the channels trusted wholesale;
+  everything else has to match `TOPIC_RE`.
+
+If a feed cannot be reached the panel renders plain source links instead, so the
+page still works with no server at all.
+
+The backdrop is drawn on a canvas — an original helix and drifting cells, no
+downloaded artwork. The task slot accepts drag, paste, or click, downscales the
+image, and keeps it in `localStorage` on that device only.
+
 ## Deploying
 
 The HUD is static, so it hosts anywhere — this repo deploys to Vercel as-is with
