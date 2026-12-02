@@ -684,6 +684,96 @@ li.leaving { opacity: 0; transform: translateX(8px); transition: opacity 0.35s e
 .act.link i { background: var(--cyan); color: #04223a; }
 .act.unlink i { background: var(--red); }
 
+/* ---------- Moorthy: night-garden chat ----------
+   Plus Jakarta Sans for reading, Sora (the wordmark's face) for headings and
+   step numbers. Answers sit on dark glass with a lantern→waterfall rim;
+   bullets are fireflies, numbered steps are small glowing badges. */
+.chat { --chat-font: "Plus Jakarta Sans", var(--font); --amber: #ffc76b; --ink: #eaf3ff; }
+.convo {
+  background: linear-gradient(180deg, rgba(10, 22, 44, 0.78), rgba(6, 14, 30, 0.86));
+  border: 1px solid rgba(127, 239, 255, 0.12);
+  box-shadow: 0 30px 70px -18px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 199, 107, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.convo-head { padding: 12px 12px 8px 18px; border-bottom: 1px solid rgba(127, 239, 255, 0.07); }
+.convo-new { font-family: var(--chat-font); background: rgba(127, 239, 255, 0.08); }
+.bubbles { gap: 6px; padding: 14px 16px 18px; scrollbar-width: thin; scrollbar-color: rgba(127, 239, 255, 0.2) transparent; }
+.bubble { font-family: var(--chat-font); font-size: 14.5px; line-height: 1.55; letter-spacing: -0.005em; }
+
+.bubble.me {
+  padding: 8px 14px; border-radius: 18px 18px 6px 18px;
+  background: linear-gradient(135deg, rgba(255, 199, 107, 0.26), rgba(255, 140, 77, 0.18));
+  border: 1px solid rgba(255, 199, 107, 0.3); color: #fff6e6; font-weight: 500;
+  box-shadow: 0 6px 18px -8px rgba(255, 160, 70, 0.5);
+}
+.bubble.ai {
+  position: relative; max-width: 92%; padding: 12px 16px 12px 18px; border-radius: 6px 18px 18px 18px;
+  background: linear-gradient(160deg, rgba(40, 70, 120, 0.34), rgba(14, 30, 58, 0.5));
+  border: 1px solid rgba(127, 239, 255, 0.1); color: var(--ink);
+}
+.bubble.ai::before {
+  content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 2px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--amber), var(--cyan)); box-shadow: 0 0 10px rgba(127, 239, 255, 0.5);
+}
+.bubble.ai strong { font-weight: 700; color: #fff; }
+.bubble.ai em { color: #cfe6ff; }
+.bubble.ai p + p, .bubble.ai p + ul, .bubble.ai p + ol, .bubble.ai ul + p, .bubble.ai ol + p, .bubble.ai h4 + p { margin-top: 10px; }
+
+.bubble.ai h4 strong, .bubble.ai h4 em, .bubble.ai h4 code, .bubble.ai h5 strong, .bubble.ai h5 code {
+  font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0;
+}
+.bubble.ai h4 {
+  display: flex; align-items: center; gap: 0; white-space: pre-wrap; margin: 14px 0 6px;
+  font-family: "Sora", var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--amber);
+}
+.bubble.ai h4::after { content: ""; flex: 1; min-width: 24px; margin-left: 10px; height: 1px; background: linear-gradient(90deg, rgba(255, 199, 107, 0.35), transparent); }
+.bubble.ai h4:first-child { margin-top: 2px; }
+.bubble.ai h5 {
+  margin: 12px 0 4px; font-family: "Sora", var(--font-display); font-size: 13.5px; font-weight: 600;
+  letter-spacing: -0.01em; color: #bff6ff;
+}
+.bubble.ai h5:first-child { margin-top: 0; }
+.bubble.ai h4 + h5 { margin-top: 2px; }
+.bubble.ai h5 + p { margin-top: 2px; }
+
+.bubble.ai ul, .bubble.ai ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.bubble.ai h4 + ul, .bubble.ai h4 + ol { margin-top: 4px; }
+.bubble.ai li { position: relative; margin: 0; padding-left: 22px; }
+/* Fireflies for bullets: alternate lantern amber and waterfall cyan. */
+.bubble.ai ul > li::before {
+  content: ""; position: absolute; left: 5px; top: 0.62em; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--amber); box-shadow: 0 0 0 2px rgba(255, 199, 107, 0.15), 0 0 9px 1px rgba(255, 199, 107, 0.75);
+}
+.bubble.ai ul > li:nth-child(even)::before { background: var(--cyan); box-shadow: 0 0 0 2px rgba(95, 227, 255, 0.14), 0 0 9px 1px rgba(95, 227, 255, 0.7); }
+/* Numbered steps as small glowing badges. */
+.bubble.ai ol { counter-reset: step; }
+.bubble.ai ol > li { counter-increment: step; padding-left: 30px; }
+.bubble.ai ol > li::before {
+  content: counter(step); position: absolute; left: 0; top: 0.12em; width: 20px; height: 20px; border-radius: 7px;
+  display: grid; place-items: center;
+  font-family: "Sora", var(--font-display); font-size: 11px; font-weight: 700; color: #06192c;
+  background: linear-gradient(135deg, #7fefff, #4cb8ff); box-shadow: 0 0 12px -2px rgba(95, 227, 255, 0.7);
+}
+.bubble.ai code {
+  font-size: 12.5px; padding: 1px 6px; border-radius: 6px;
+  background: rgba(255, 199, 107, 0.12); color: #ffe2a8; border: 1px solid rgba(255, 199, 107, 0.18);
+}
+.bubble.streaming > :last-child::after { width: 7px; height: 7px; border-radius: 50%; vertical-align: 1px; background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: caret 0.9s ease-in-out infinite; }
+
+/* Thinking: three fireflies instead of grey dots. */
+.typing { padding: 13px 16px 13px 18px; gap: 6px; }
+.typing span { width: 7px; height: 7px; background: var(--amber); box-shadow: 0 0 8px rgba(255, 199, 107, 0.8); }
+.typing span:nth-child(2) { background: var(--cyan); box-shadow: 0 0 8px rgba(95, 227, 255, 0.8); }
+
+/* Action chips match the glass. */
+.act {
+  font-family: var(--chat-font); font-size: 12.5px; font-weight: 600; padding: 4px 11px 4px 5px; border-radius: 999px;
+  background: rgba(14, 30, 58, 0.6); border: 1px solid rgba(127, 239, 255, 0.14); color: var(--ink);
+}
+.act i { width: 17px; height: 17px; box-shadow: 0 0 8px -1px currentColor; }
+
+.ask input { font-family: var(--chat-font); font-size: 16px; font-weight: 500; letter-spacing: -0.01em; }
+
 @media (hover: hover) and (pointer: fine) {
   .tile:hover { background-color: var(--fill-2); transform: translateY(-2px); }
   .tile:hover .tile-icon { transform: scale(1.08); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.45), 0 10px 22px -8px rgba(0, 5, 22, 0.9), 0 0 22px -6px rgba(95, 227, 255, 0.5); }

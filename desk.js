@@ -821,6 +821,9 @@
       const num = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
       const head = line.match(/^#{1,4}\s+(.*)$/);
       if (!line.trim()) { list = null; para = null; continue; }
+      // A line that is nothing but bold ("**b) Current**") is a sub-heading.
+      const sub = !head && line.match(/^\s*\*\*([^*]+?)\*\*\s*:?\s*$/);
+      if (sub) { list = null; para = null; node.appendChild(el('h5', '', sub[1].replace(/:$/, ''))); continue; }
       if (bullet || num) {
         const kind = bullet ? 'ul' : 'ol';
         if (!list || list.tagName.toLowerCase() !== kind) { list = el(kind); node.appendChild(list); }
