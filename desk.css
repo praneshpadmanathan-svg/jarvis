@@ -323,6 +323,11 @@ li.done .check::after { transform: scale(1); }
 li.done .r-title { color: var(--label-2); }
 li.leaving { opacity: 0; transform: translateX(8px); transition: opacity 0.35s ease, transform 0.35s ease; }
 .r-title { font-size: 15px; line-height: 1.3; word-break: break-word; }
+/* While Moorthy tidies a new to-do, its title shimmers lantern-to-waterfall. */
+li.tidying .r-title {
+  background: linear-gradient(90deg, var(--label-2) 0%, #ffc76b 35%, #7fefff 50%, var(--label-2) 70%) 0 0 / 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.6s linear infinite;
+}
 .r-sub { display: block; margin-top: 2px; font-size: 13px; color: var(--label-2); }
 .r-sub.overdue { color: var(--red); }
 .r-sub.today { color: var(--blue); }

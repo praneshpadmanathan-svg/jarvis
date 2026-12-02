@@ -111,7 +111,7 @@
     s.querySelector('.label').textContent = config.brain ? 'Claude' : 'Offline';
     s.title = config.brain
       ? 'Moorthy is running on your Claude subscription through Claude Code: briefings, inbox and chat are on.'
-      : 'Claude Code is not installed, so reminders, timers and simple commands work but the briefing and inbox are off.';
+      : 'Claude Code is not installed, so the to-do list, timers and simple commands work but the briefing and inbox are off.';
   }
 
   // ---------------------------------------------------------------- calendar
@@ -246,7 +246,7 @@
   }
 
   function reminderRow(t) {
-    const li = el('li', t.completed ? 'done' : '');
+    const li = el('li', `${t.completed ? 'done' : ''}${tidying.has(t.id) ? ' tidying' : ''}`);
     const c = el('button', 'check');
     c.setAttribute('aria-label', t.completed ? `Mark "${t.title}" not done` : `Complete "${t.title}"`);
     c.onclick = async () => {
@@ -283,12 +283,37 @@
     const v = $('remInput').value.trim();
     if (!v) return;
     $('remInput').value = '';
-    // Run it through the same parser so "essay by friday" gets a due date.
+    // Show it at once (the parser catches "essay by friday"), then let Moorthy
+    // clean it up and swap the tidy version in.
     const intent = parser.parseLocal(`add ${v}`);
     const p = intent.action === 'add_task' ? intent.params : { title: v, due: null };
-    await store.addTask({ title: capitalise(p.title), due: p.due || null });
+    const raw = await store.addTask({ title: capitalise(p.title), due: p.due || null });
+    if (config.brain) tidying.add(raw.id);
     renderReminders();
+    if (config.brain) tidyTask(raw, v);
   });
+
+  // Ask Moorthy for the cleaned-up to-do(s) and replace the raw one, unless
+  // it was finished or deleted in the meantime.
+  const tidying = new Set();
+  async function tidyTask(raw, typed) {
+    try {
+      const r = await (await fetch('/api/desk/tidy', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: typed }),
+      })).json();
+      const still = (await store.getTasks()).find((t) => t.id === raw.id && !t.completed);
+      if (!still || !r.items || !r.items.length) return;
+      const same = r.items.length === 1 && r.items[0].title === raw.title && (r.items[0].due || null) === (raw.due || null);
+      if (same) return;
+      await store.deleteTask(raw.id);
+      for (const it of r.items) await store.addTask({ title: it.title, due: it.due || null });
+    } catch (err) {
+      console.warn('tidy:', err);
+    } finally {
+      tidying.delete(raw.id);
+      renderReminders();
+    }
+  }
 
   function capitalise(s) { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); }
 
@@ -588,7 +613,7 @@
     };
     if ((config.brain && briefData && briefData.mailChecked !== false) || school.connected) add('var(--blue)', String(unread), unread === 1 ? 'unread email' : 'unread emails');
     if (school.connected && school.unread) add('var(--green)', String(school.unread), 'from school');
-    add('var(--orange)', String(tasks.length), tasks.length === 1 ? 'reminder' : 'reminders');
+    add('var(--orange)', String(tasks.length), tasks.length === 1 ? 'to-do' : 'to-dos');
     if (todays) add('var(--red)', String(todays), 'due today or late');
     if (config.classroom) add('var(--green)', String(dueItems.length), 'due in 2 weeks');
     if (timer.endAt) add('var(--orange)', fmt(timeLeft()), 'on the timer');
@@ -603,7 +628,7 @@
     if (late.length) bits.push(`${late.length} overdue, starting with ${late[0].title}`);
     if (today.length) bits.push(`Today: ${today.slice(0, 3).map((t) => t.title).join(', ')}`);
     if (next) bits.push(`${next.title} · ${friendlyDue(next.date).text}`);
-    if (!bits.length) bits.push(open.length ? `${open.length} open reminder${open.length > 1 ? 's' : ''}, nothing urgent` : 'All clear, nothing urgent');
+    if (!bits.length) bits.push(open.length ? `${open.length} open to-do${open.length > 1 ? 's' : ''}, nothing urgent` : 'All clear, nothing urgent');
     return bits;
   }
 
@@ -894,7 +919,16 @@
     }
     // Questions, multi-part requests and anything chatty go to Claude.
     if (!offline && (!COMMAND_START.test(text) || /\?|\b(and then|also|plus|explain|why|how)\b/i.test(text) || text.split(/\s+/).length > 14)) return null;
+    // "add to reminders AP physics 2" / "add essay to my to-do list": the list
+    // is where it goes, not part of the title.
+    if (/^(?:add|remind me to|new task)\b/i.test(text)) {
+      text = text.replace(/\s*\b(?:to|on|onto|in)\s+(?:my\s+|the\s+)?(?:reminders?|to-?do\s+list|to-?dos?|list)\b\s*/i, ' ').replace(/\s+/g, ' ').trim();
+    }
     const intent = parser.parseLocal(text);
+    // New to-dos go to Moorthy whenever Claude is reachable, so it can fix the
+    // spelling, capitals and course names and pick the due date. The regex
+    // path below is only the offline fallback.
+    if (intent.action === 'add_task' && !offline && config.brain) return null;
     if (intent.action === 'add_task') {
       // "add a, b and c" → three reminders. Only split when there are commas, so
       // "call mom and dad" stays one item.
@@ -907,7 +941,7 @@
         await store.addTask({ title: capitalise(params.title), due: params.due || null });
         acts.push({ kind: 'add', text: capitalise(params.title) + (params.due ? ` · ${friendlyDue(params.due).text}` : '') });
       }
-      return { reply: acts.length > 1 ? `Added ${acts.length} reminders.` : 'Added to Reminders.', acts };
+      return { reply: acts.length > 1 ? `Added ${acts.length} to-dos.` : 'Added to your to-do list.', acts };
     }
     if (intent.action === 'complete_task' || intent.action === 'delete_task' || intent.action === 'list_tasks') {
       const h = window.JARVIS.handlers.tasks;
@@ -1023,7 +1057,7 @@
     if (!result) result = await local(text, { offline: true });
     if (!result) {
       result = {
-        reply: 'Offline, I can add, finish and delete reminders, set timers and add links. Try “add essay by Friday” or “10 minute timer”.',
+        reply: 'Offline, I can add, finish and delete to-dos, set timers and add links. Try “add essay by Friday” or “10 minute timer”.',
         acts: [],
       };
     }
