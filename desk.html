@@ -3,15 +3,22 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Desk</title>
-  <meta name="color-scheme" content="light dark" />
+  <title>Moorthy</title>
+  <meta name="color-scheme" content="dark" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..800&family=Sora:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="desk.css" />
 </head>
 <body>
-  <div class="wallpaper" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <!-- Living wallpaper: the night-garden picture, brought to life by desk-wall.js
+       (falling water, twinkling stars, flickering lanterns, fireflies). Set
+       "wallpaper" in desk.config.json to use your own picture, GIF or video. -->
+  <div class="wallpaper" id="wallpaper" aria-hidden="true">
+    <img id="wallImg" src="assets/night-garden.jpg" alt="" decoding="async" />
+    <canvas id="wallFx"></canvas>
+    <div class="wall-shade"></div>
+  </div>
 
   <main class="desk">
     <header class="top">
@@ -20,7 +27,7 @@
         <h1 id="greeting">Hello</h1>
       </div>
       <div class="top-right">
-        <span class="status" id="brainStatus"><span class="dot"></span><span class="label">Checking…</span></span>
+        <span class="status" id="brainStatus"><span class="dot"></span><span class="wordmark">Moorthy</span><span class="label">Checking…</span></span>
         <button class="icon-btn" id="refreshAll" aria-label="Refresh everything" title="Refresh">
           <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.34 5.66" /><path d="M20 4v7h-7" /></svg>
         </button>
@@ -37,7 +44,7 @@
           <h2 class="w-title">Summary</h2>
           <span class="w-meta" id="briefWhen"></span>
         </div>
-        <p class="brief-text" id="briefText">Getting your day together…</p>
+        <ul class="brief-text msg" id="briefText"><li>Getting your day together…</li></ul>
         <div class="chips" id="briefChips"></div>
         <div class="suggest" id="suggest" hidden>
           <p class="suggest-label">From your inbox</p>
@@ -68,6 +75,24 @@
           <p class="cal-month" id="calMonth"></p>
         </div>
         <div class="cal-grid" id="calGrid"></div>
+      </article>
+
+      <!-- Quick links: Safari-style favourites -->
+      <article class="widget links" id="links">
+        <div class="w-head">
+          <span class="glyph link-g" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>
+          </span>
+          <h2 class="w-title">Quick Links</h2>
+          <button class="w-edit" id="linksEdit" type="button">Edit</button>
+        </div>
+        <div class="link-row" id="linkRow"></div>
+        <form class="link-sheet" id="linkSheet" autocomplete="off" hidden>
+          <input id="linkName" placeholder="Name" aria-label="Link name" maxlength="40" />
+          <input id="linkUrl" placeholder="https://…" aria-label="Link address" />
+          <button type="button" id="linkCancel" class="ls-cancel">Cancel</button>
+          <button type="submit" class="ls-add">Add</button>
+        </form>
       </article>
 
       <!-- Reminders -->
@@ -146,10 +171,11 @@
   </main>
 
   <!-- Chat -->
-  <section class="chat" id="chat" aria-label="Chat with Jarvis">
+  <section class="chat" id="chat" aria-label="Chat with Moorthy">
     <div class="convo" id="convo" hidden>
       <div class="convo-head">
-        <span>Jarvis</span>
+        <span class="convo-name"><span class="ask-spark mini" aria-hidden="true"></span><span class="wordmark">Moorthy</span></span>
+        <button class="convo-new" id="convoNew" type="button">New chat</button>
         <button class="icon-btn small" id="convoClose" aria-label="Hide conversation">
           <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
         </button>
@@ -161,7 +187,7 @@
       <span class="ask-spark" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5Z"/></svg>
       </span>
-      <input id="askInput" placeholder="Ask Jarvis — “add bio homework by Friday, call grandma”" aria-label="Message Jarvis" />
+      <input id="askInput" placeholder="Ask Moorthy anything — “explain mitosis”, “add bio homework by Friday”" aria-label="Message Moorthy" />
       <kbd class="hint">/</kbd>
       <button class="send" id="send" aria-label="Send">
         <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
@@ -176,5 +202,6 @@
   <script src="parser.js"></script>
   <script src="handlers/tasks.js"></script>
   <script src="desk.js"></script>
+  <script src="desk-wall.js"></script>
 </body>
 </html>
