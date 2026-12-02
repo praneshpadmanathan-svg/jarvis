@@ -1,4 +1,4 @@
-// Desk — the Apple-style dashboard. Shares tasks with the JARVIS HUD through
+// Moorthy — the Apple-style desk dashboard. Shares tasks with the HUD through
 // store.js, reuses parser.js for instant offline commands, and goes to Claude
 // (via server.js → lib/desk.js) for the briefing and anything open-ended.
 //
@@ -16,7 +16,9 @@
 
   let config = { name: '', brain: false, classroom: false };
   let dueItems = []; // Classroom events, next 14 days
-  let briefData = LS.get('desk.brief', null);
+  // Bump BRIEF_V when the briefing rules change so old cached briefings are dropped.
+  const BRIEF_V = 3;
+  let briefData = ((b) => (b && b.v === BRIEF_V ? b : null))(LS.get('desk.brief', null));
 
   // ---------------------------------------------------------------- helpers
   function el(tag, cls, text) {
@@ -106,9 +108,9 @@
     const s = $('brainStatus');
     s.classList.toggle('on', !!config.brain);
     s.classList.toggle('off', !config.brain);
-    s.querySelector('.label').textContent = config.brain ? 'Jarvis · Claude' : 'Jarvis · Offline';
+    s.querySelector('.label').textContent = config.brain ? 'Claude' : 'Offline';
     s.title = config.brain
-      ? 'Claude Code is connected: briefings, inbox and smart chat are on.'
+      ? 'Moorthy is running on your Claude subscription through Claude Code: briefings, inbox and chat are on.'
       : 'Claude Code is not installed, so reminders, timers and simple commands work but the briefing and inbox are off.';
   }
 
@@ -172,25 +174,49 @@
       }
     }
     if (config.city) $('wxCity').firstChild.textContent = `${config.city} `;
+    const units = config.units === 'c' ? 'celsius' : 'fahrenheit';
+    const key = `${lat},${lon},${units}`;
+    // Draw the last good reading straight away, so a slow or offline start
+    // never leaves the card blank.
+    const last = LS.get('desk.wx', null);
+    if (last && last.key === key && !wxShown) drawWeather(last.d);
+    clearTimeout(wxRetry);
     try {
-      const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1&temperature_unit=${config.units === 'c' ? 'celsius' : 'fahrenheit'}`;
-      const d = await (await fetch(u)).json();
-      const code = d.current.weather_code;
-      const [cond, kind] = WX[code] || ['—', 'cloud'];
-      const day = d.current.is_day === 1;
-      $('wxTemp').textContent = `${Math.round(d.current.temperature_2m)}°`;
-      $('wxCond').textContent = cond;
-      $('wxHL').textContent = `H:${Math.round(d.daily.temperature_2m_max[0])}°  L:${Math.round(d.daily.temperature_2m_min[0])}°`;
-      const w = $('weather');
-      w.classList.remove('night', 'cloudy', 'rain');
-      if (!day) w.classList.add('night');
-      else if (kind === 'cloud' || kind === 'snow') w.classList.add('cloudy');
-      else if (kind === 'rain' || kind === 'storm') w.classList.add('rain');
-      const icon = !day && (kind === 'sun' || kind === 'partly') ? 'moon' : kind;
-      $('wxIcon').replaceChildren(svg(WX_ICON[icon]));
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1&temperature_unit=${units}`;
+      const ctl = new AbortController();
+      const kill = setTimeout(() => ctl.abort(), 10000);
+      let d;
+      try {
+        const r = await fetch(u, { signal: ctl.signal, cache: 'no-store' });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        d = await r.json();
+      } finally { clearTimeout(kill); }
+      if (!d || !d.current || !d.daily) throw new Error('bad weather payload');
+      drawWeather(d);
+      wxFails = 0;
+      LS.set('desk.wx', { key, d, at: Date.now() });
     } catch {
-      $('wxCond').textContent = 'Weather unavailable';
+      // At login the page often opens before Wi-Fi is up: retry soon, then back off.
+      wxFails++;
+      wxRetry = setTimeout(loadWeather, Math.min(30e3 * 2 ** (wxFails - 1), 10 * 60e3));
+      if (!wxShown) { $('wxCond').textContent = 'Connecting…'; $('wxHL').textContent = ''; }
     }
+  }
+  let wxShown = false, wxFails = 0, wxRetry = 0;
+  function drawWeather(d) {
+    const [cond, kind] = WX[d.current.weather_code] || ['—', 'cloud'];
+    const day = d.current.is_day === 1;
+    $('wxTemp').textContent = `${Math.round(d.current.temperature_2m)}°`;
+    $('wxCond').textContent = cond;
+    $('wxHL').textContent = `H:${Math.round(d.daily.temperature_2m_max[0])}°  L:${Math.round(d.daily.temperature_2m_min[0])}°`;
+    const w = $('weather');
+    w.classList.remove('night', 'cloudy', 'rain');
+    if (!day) w.classList.add('night');
+    else if (kind === 'cloud' || kind === 'snow') w.classList.add('cloudy');
+    else if (kind === 'rain' || kind === 'storm') w.classList.add('rain');
+    const icon = !day && (kind === 'sun' || kind === 'partly') ? 'moon' : kind;
+    $('wxIcon').replaceChildren(svg(WX_ICON[icon]));
+    wxShown = true;
   }
 
   // ---------------------------------------------------------------- reminders
@@ -208,7 +234,7 @@
       const e = el('li', 'rem-empty');
       e.style.display = 'block';
       e.appendChild(el('strong', '', 'All Done'));
-      e.appendChild(document.createTextNode('Type below, or just tell Jarvis.'));
+      e.appendChild(document.createTextNode('Type below, or just tell Moorthy.'));
       list.appendChild(e);
     }
     for (const t of [...open, ...(showDone ? done : [])]) list.appendChild(reminderRow(t));
@@ -258,7 +284,7 @@
     if (!v) return;
     $('remInput').value = '';
     // Run it through the same parser so "essay by friday" gets a due date.
-    const intent = await parser.parse(`add ${v}`);
+    const intent = parser.parseLocal(`add ${v}`);
     const p = intent.action === 'add_task' ? intent.params : { title: v, due: null };
     await store.addTask({ title: capitalise(p.title), due: p.due || null });
     renderReminders();
@@ -364,26 +390,47 @@
   // ---------------------------------------------------------------- classroom
   async function loadClassroom() {
     const list = $('dueList');
-    if (!config.classroom) {
-      list.replaceChildren(emptyState(ICON.cap, 'Connect Classroom', 'Paste your Google Calendar secret iCal link into ', 'desk.config.json'));
-      return;
-    }
     try {
       const r = await (await fetch('/api/desk/classroom')).json();
-      if (!r.ics) throw new Error(r.error || 'no feed');
-      const comp = new ICAL.Component(ICAL.parse(r.ics));
+      if (!r.configured) {
+        config.classroom = false;
+        list.replaceChildren(emptyState(ICON.cap, 'Connecting Classroom', 'The Desk extension reads your Classroom To-do in Chrome. Open Classroom once, or restart Chrome to load ', 'school-mail-extension'));
+        return;
+      }
+      config.classroom = true;
       const now = new Date(); now.setHours(0, 0, 0, 0);
       const horizon = new Date(now); horizon.setDate(horizon.getDate() + 14);
-      dueItems = comp.getAllSubcomponents('vevent').map((v) => {
-        const ev = new ICAL.Event(v);
-        const start = ev.startDate ? ev.startDate.toJSDate() : null;
-        return start && {
-          title: ev.summary || 'Untitled',
-          course: (ev.description || '').split('\n')[0].slice(0, 60),
-          start,
-          allDay: ev.startDate.isDate,
-          date: isoDate(start),
-        };
+      if (r.source === 'chrome') {
+        // Read from the Classroom To-do page by the extension: dated work in
+        // the next two weeks, plus anything recently missing.
+        dueItems = (r.items || []).filter((d) => d.date).map((d) => {
+          const start = new Date(`${d.date}T00:00`);
+          if (d.time) {
+            const m = d.time.match(/(\d{1,2}):(\d{2})\s?([AP]M)/i);
+            if (m) start.setHours((+m[1] % 12) + (/p/i.test(m[3]) ? 12 : 0), +m[2]);
+          }
+          return { title: d.title, course: d.course, start, allDay: !d.time, date: d.date, missing: !!d.missing, link: d.link };
+        }).filter((x) => x.missing || (x.start >= now && x.start < horizon))
+          .sort((a, b) => (b.missing - a.missing) || (a.start - b.start));
+        renderCalendar(); renderDue(); refreshChips();
+        return;
+      }
+      if (!r.ics) throw new Error(r.error || 'no feed');
+      // One calendar per class; its name (X-WR-CALNAME) is the course.
+      dueItems = (r.all || [r.ics]).flatMap((text) => {
+        const comp = new ICAL.Component(ICAL.parse(text));
+        const calName = String(comp.getFirstPropertyValue('x-wr-calname') || '').slice(0, 60);
+        return comp.getAllSubcomponents('vevent').map((v) => {
+          const ev = new ICAL.Event(v);
+          const start = ev.startDate ? ev.startDate.toJSDate() : null;
+          return start && {
+            title: ev.summary || 'Untitled',
+            course: calName || (ev.description || '').split('\n')[0].slice(0, 60),
+            start,
+            allDay: ev.startDate.isDate,
+            date: isoDate(start),
+          };
+        });
       }).filter((x) => x && x.start >= now && x.start < horizon).sort((a, b) => a.start - b.start);
       renderCalendar();
       renderDue();
@@ -404,13 +451,23 @@
     for (const d of dueItems.slice(0, 8)) {
       const li = el('li');
       const bar = el('span', 'due-bar');
-      bar.style.background = courseColor(d.course || d.title);
+      bar.style.background = d.missing ? 'var(--red)' : courseColor(d.course || d.title);
       const b = el('div');
       b.appendChild(el('div', 'due-title', d.title));
       const f = friendlyDue(d.date);
       const time = d.allDay ? '' : ` · ${d.start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
-      b.appendChild(el('div', `due-sub ${dayDiff(d.date) <= 1 ? 'soon' : ''}`, `${f.text}${time}${d.course ? ` · ${d.course}` : ''}`));
-      li.append(bar, b);
+      const when = d.missing
+        ? `Missing · due ${parseISODate(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+        : `${f.text}${time}`;
+      b.appendChild(el('div', `due-sub ${d.missing || dayDiff(d.date) <= 1 ? 'soon' : ''}`, `${when}${d.course ? ` · ${d.course}` : ''}`));
+      if (d.link && /^https:\/\/classroom\.google\.com\//.test(d.link)) {
+        const a = el('a', 'due-link');
+        a.href = d.link; a.target = '_blank'; a.rel = 'noopener';
+        a.append(bar, b);
+        li.appendChild(a);
+      } else {
+        li.append(bar, b);
+      }
       list.appendChild(li);
     }
   }
@@ -442,31 +499,59 @@
     const parts = String(name || '?').replace(/[^\p{L}\s]/gu, ' ').trim().split(/\s+/);
     return ((parts[0] || '?')[0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
   }
+  // School mail arrives from school-mail-extension/ via the server, separately
+  // from Claude, so the School tab works even when Claude is off.
+  let school = { connected: false, items: [], unread: 0 };
+  async function loadSchool() {
+    try {
+      school = await (await fetch('/api/desk/school')).json();
+    } catch {
+      school = { connected: false, items: [], unread: 0 };
+    }
+    renderMail();
+    refreshChips();
+  }
+
   function renderMail(loading) {
     document.querySelectorAll('#mailSeg button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.f === mailFilter)));
     const list = $('mailList');
     list.replaceChildren();
-    if (!config.brain) {
+
+    const schoolItems = school.connected ? school.items : [];
+    if (mailFilter === 'school' && !school.connected) {
+      list.appendChild(emptyState(ICON.cap, 'Connect school mail',
+        config.schoolDomain
+          ? 'Load the Desk · School Mail extension in Chrome and stay signed in to your school account. Folder: '
+          : 'Set schoolDomain in desk.config.json, then load the extension from ',
+        'school-mail-extension'));
+      return;
+    }
+    if (mailFilter !== 'school' && !config.brain && !(mailFilter === 'all' && schoolItems.length)) {
       list.appendChild(emptyState(ICON.mail, 'Inbox needs Claude', 'Install Claude Code and connect Gmail, then restart ', 'node server.js'));
       return;
     }
-    if (loading && !(briefData && briefData.mail)) {
+    if (mailFilter !== 'school' && config.brain && loading && !(briefData && briefData.mail) && !schoolItems.length) {
       for (let i = 0; i < 5; i++) list.appendChild(el('li', 'skel'));
       return;
     }
-    if (briefData && briefData.mailChecked === false) {
+    if (mailFilter === 'home' && briefData && briefData.mailChecked === false) {
       list.appendChild(emptyState(ICON.mail, 'Gmail isn’t connected', 'Connect the Gmail connector in Claude, then refresh.'));
       return;
     }
-    const items = ((briefData && briefData.mail) || []).filter((m) => mailFilter === 'all' || m.account === mailFilter);
+    // The briefing only reads the home inbox; school mail comes from the extension.
+    const home = (config.brain && briefData && briefData.mail ? briefData.mail : []).map((m) => ({ ...m, account: 'home' }));
+    const items = [...home, ...schoolItems]
+      .filter((m) => mailFilter === 'all' || m.account === mailFilter)
+      .sort((a, b) => (Date.parse(b.time) || 0) - (Date.parse(a.time) || 0));
     if (!items.length) {
-      list.appendChild(emptyState(ICON.check, mailFilter === 'school' ? 'No school mail' : 'Inbox Zero', 'Nothing new in the last few days.'));
+      list.appendChild(emptyState(ICON.check, mailFilter === 'school' ? 'No unread school mail' : 'Inbox Zero', mailFilter === 'school' ? 'Your school inbox is all caught up.' : 'Nothing new in the last few days.'));
       return;
     }
     for (const m of items) {
       const li = el('li');
       const a = el('a');
-      a.href = m.id ? `https://mail.google.com/mail/u/0/#inbox/${encodeURIComponent(m.id)}` : 'https://mail.google.com/';
+      a.href = m.link
+        || (m.id && m.account !== 'school' ? `https://mail.google.com/mail/u/0/#inbox/${encodeURIComponent(m.id)}` : 'https://mail.google.com/');
       a.target = '_blank'; a.rel = 'noopener';
       const dot = el('span', `unread-dot ${m.unread ? '' : 'read'}`);
       const av = el('span', 'avatar', initials(m.from));
@@ -493,14 +578,16 @@
     chips.replaceChildren();
     const tasks = (await store.getTasks()).filter((t) => !t.completed);
     const todays = tasks.filter((t) => t.due && dayDiff(t.due) <= 0).length;
-    const unread = ((briefData && briefData.mail) || []).filter((m) => m.unread).length;
+    const homeUnread = config.brain ? ((briefData && briefData.mail) || []).filter((m) => m.unread).length : 0;
+    const unread = homeUnread + (school.connected ? school.unread : 0);
     const add = (color, strong, rest) => {
       const c = el('span', 'chip');
       const d = el('span', 'c-dot'); d.style.background = color;
       c.append(d, el('b', '', strong), document.createTextNode(` ${rest}`));
       chips.appendChild(c);
     };
-    if (config.brain && briefData && briefData.mailChecked !== false) add('var(--blue)', String(unread), unread === 1 ? 'unread email' : 'unread emails');
+    if ((config.brain && briefData && briefData.mailChecked !== false) || school.connected) add('var(--blue)', String(unread), unread === 1 ? 'unread email' : 'unread emails');
+    if (school.connected && school.unread) add('var(--green)', String(school.unread), 'from school');
     add('var(--orange)', String(tasks.length), tasks.length === 1 ? 'reminder' : 'reminders');
     if (todays) add('var(--red)', String(todays), 'due today or late');
     if (config.classroom) add('var(--green)', String(dueItems.length), 'due in 2 weeks');
@@ -513,17 +600,34 @@
     const today = open.filter((t) => t.due && dayDiff(t.due) === 0);
     const next = dueItems[0];
     const bits = [];
-    if (late.length) bits.push(`${late.length} reminder${late.length > 1 ? 's are' : ' is'} overdue, starting with “${late[0].title}”.`);
-    if (today.length) bits.push(`Today: ${today.slice(0, 3).map((t) => t.title).join(', ')}.`);
-    if (next) bits.push(`Next in Classroom: ${next.title}, ${friendlyDue(next.date).text.toLowerCase()}.`);
-    if (!bits.length) bits.push(open.length ? `You have ${open.length} open reminder${open.length > 1 ? 's' : ''} and nothing urgent.` : 'Your list is clear. Tell me what’s next and I’ll set it up.');
-    return bits.join(' ');
+    if (late.length) bits.push(`${late.length} overdue, starting with ${late[0].title}`);
+    if (today.length) bits.push(`Today: ${today.slice(0, 3).map((t) => t.title).join(', ')}`);
+    if (next) bits.push(`${next.title} · ${friendlyDue(next.date).text}`);
+    if (!bits.length) bits.push(open.length ? `${open.length} open reminder${open.length > 1 ? 's' : ''}, nothing urgent` : 'All clear, nothing urgent');
+    return bits;
+  }
+
+  // The briefing is a few short bullets. Older replies (and anything odd) may
+  // still be one paragraph, so split that into sentences.
+  function summaryBullets(s) {
+    const list = Array.isArray(s) ? s : String(s || '').split(/(?<=[.!?])\s+(?=[A-Z0-9“"])/);
+    return list.map((x) => String(x || '').replace(/\s+/g, ' ').trim().replace(/\.$/, '')).filter(Boolean).slice(0, 5);
+  }
+  function setSummary(s) {
+    const box = $('briefText');
+    box.classList.remove('msg');
+    box.replaceChildren(...summaryBullets(s).map((b) => el('li', '', b)));
+  }
+  function setSummaryMessage(text) {
+    const box = $('briefText');
+    box.classList.add('msg');
+    box.replaceChildren(el('li', '', text));
   }
 
   function renderBrief() {
     const t = $('briefText');
     t.classList.toggle('loading', briefLoading && !(briefData && briefData.summary));
-    if (briefData && briefData.summary) t.textContent = briefData.summary;
+    if (briefData && briefData.summary) setSummary(briefData.summary);
     $('briefWhen').textContent = briefLoading ? 'Checking…' : briefData && briefData.at ? `Updated ${relTime(briefData.at)}` : '';
     const sug = (briefData && briefData.suggestions) || [];
     $('suggest').hidden = !sug.length;
@@ -533,7 +637,7 @@
       const b = el('button', 'sugg');
       const p = el('span', 'p'); p.appendChild(svg(ICON.plus));
       b.append(p, el('span', '', s.title));
-      if (s.why) b.appendChild(el('small', '', s.why));
+      if (s.why) b.title = s.why; // reason on hover keeps the chips slim
       b.onclick = async () => {
         await store.addTask({ title: capitalise(s.title), due: s.due || null });
         b.classList.add('added');
@@ -555,7 +659,7 @@
     if (briefLoading) return;
     briefLoading = true;
     $('refreshAll').classList.add('spin');
-    if (!briefData || !briefData.summary) $('briefText').textContent = 'Reading your inbox';
+    if (!briefData || !briefData.summary) setSummaryMessage('Reading your inbox');
     renderBrief(); renderMail(true);
     try {
       const r = await (await fetch('/api/desk/brief', {
@@ -575,7 +679,7 @@
         toast('Couldn’t refresh the briefing', { icon: 'bell' });
         console.warn('brief error:', r.error);
       } else {
-        briefData = r;
+        briefData = { ...r, v: BRIEF_V };
         LS.set('desk.brief', briefData);
       }
     } catch (err) {
@@ -588,15 +692,154 @@
     }
   }
 
-  // ---------------------------------------------------------------- chat
-  const history = [];
+  // ---------------------------------------------------------------- quick links
+  const DEFAULT_LINKS = [
+    { name: 'Google Classroom', url: 'https://classroom.google.com/u/1/' },
+    { name: 'Google Docs', url: 'https://docs.google.com/document/u/1/' },
+    { name: 'Google Drive', url: 'https://drive.google.com/drive/u/1/' },
+    { name: 'School Gmail', url: 'https://mail.google.com/mail/u/1/' },
+  ];
+  let links = LS.get('desk.links', null) || DEFAULT_LINKS;
+  const saveLinks = () => LS.set('desk.links', links);
+  const TILE_TINTS = [
+    ['#2b6dd8', '#5ab8ff'], ['#14866d', '#3ddc84'], ['#c25a12', '#ffad42'], ['#6b4fd8', '#a78bfa'],
+    ['#b8324f', '#ff6f91'], ['#0f7f9c', '#5ae4ff'], ['#8a5a00', '#ffd36b'],
+  ];
+  // Google services whose /favicon.ico is missing or generic.
+  const KNOWN_ICONS = {
+    'classroom.google.com': 'https://ssl.gstatic.com/classroom/favicon.png',
+    'mail.google.com': 'https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico',
+    'calendar.google.com': 'https://calendar.google.com/googlecalendar/images/favicons_2020q4/calendar_31.ico',
+  };
+  function safeUrl(u) {
+    try { const x = new URL(String(u).trim()); return x.protocol === 'https:' || x.protocol === 'http:' ? x.href : null; } catch { return null; }
+  }
+  function findLink(name) {
+    const n = String(name || '').toLowerCase().trim();
+    return links.find((l) => l.name.toLowerCase() === n) || links.find((l) => l.name.toLowerCase().includes(n) || n.includes(l.name.toLowerCase()));
+  }
+  function addLink(name, url) {
+    const href = safeUrl(url);
+    name = String(name || '').trim().slice(0, 40);
+    if (!href || !name) return null;
+    const existing = links.find((l) => l.name.toLowerCase() === name.toLowerCase());
+    if (existing) existing.url = href; else links.push({ name, url: href });
+    links = links.slice(0, 30);
+    saveLinks(); renderLinks();
+    return name;
+  }
+  function removeLink(name) {
+    const l = findLink(name);
+    if (!l) return null;
+    links = links.filter((x) => x !== l);
+    saveLinks(); renderLinks();
+    return l.name;
+  }
+  function renderLinks() {
+    const row = $('linkRow');
+    row.replaceChildren();
+    links.forEach((l, i) => {
+      const a = el('a', 'tile');
+      a.href = l.url; a.target = '_blank'; a.rel = 'noopener';
+      a.title = l.url;
+      const icon = el('span', 'tile-icon');
+      let h = 0; for (const c of l.name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+      const [c1, c2] = TILE_TINTS[h % TILE_TINTS.length];
+      icon.style.background = `linear-gradient(160deg, ${c2}, ${c1})`;
+      icon.appendChild(el('span', 'tile-letter', l.name.charAt(0).toUpperCase()));
+      // The site's own favicon, when it has one; the letter tile otherwise.
+      try {
+        const img = new Image();
+        img.alt = ''; img.className = 'tile-fav'; img.referrerPolicy = 'no-referrer';
+        img.onload = () => { if (img.naturalWidth >= 16) { icon.classList.add('has-fav'); icon.appendChild(img); } };
+        const host = new URL(l.url).hostname;
+        img.src = KNOWN_ICONS[host] || new URL('/favicon.ico', l.url).href;
+      } catch { /* bad URL: keep the letter */ }
+      const x = el('button', 'tile-x');
+      x.type = 'button';
+      x.setAttribute('aria-label', `Remove ${l.name}`);
+      x.appendChild(svg(ICON.x));
+      x.onclick = (e) => { e.preventDefault(); e.stopPropagation(); const n = removeLink(l.name); if (n) toast(`Removed ${n}`, { icon: 'check' }); };
+      a.append(icon, el('span', 'tile-name', l.name), x);
+      a.style.animationDelay = `${i * 0.03}s`;
+      row.appendChild(a);
+    });
+    const add = el('button', 'tile add');
+    add.type = 'button';
+    const ai = el('span', 'tile-icon');
+    ai.appendChild(svg(ICON.plus));
+    add.append(ai, el('span', 'tile-name', 'Add'));
+    add.onclick = () => openLinkSheet();
+    row.appendChild(add);
+  }
+  function openLinkSheet() {
+    const s = $('linkSheet');
+    s.hidden = false;
+    $('linkName').value = ''; $('linkUrl').value = '';
+    $('linkName').focus();
+  }
+  $('linkSheet').addEventListener('submit', (e) => {
+    e.preventDefault();
+    let u = $('linkUrl').value.trim();
+    if (u && !/^https?:\/\//i.test(u)) u = `https://${u}`;
+    const n = addLink($('linkName').value || (safeUrl(u) ? new URL(u).hostname.replace(/^www\./, '') : ''), u);
+    if (!n) { $('linkUrl').focus(); $('linkUrl').classList.add('bad'); return; }
+    $('linkUrl').classList.remove('bad');
+    $('linkSheet').hidden = true;
+    toast(`Added ${n}`, { icon: 'check' });
+  });
+  $('linkCancel').onclick = () => { $('linkSheet').hidden = true; };
+  $('linksEdit').onclick = () => $('links').classList.toggle('editing');
+
+  // ---------------------------------------------------------------- chat: Moorthy
+  const history = LS.get('desk.chat', []).slice(-40);
+  const saveHistory = () => LS.set('desk.chat', history.slice(-40));
   const TIMER_RE = /\b(?:set|start)?\s*(?:a|an)?\s*(\d+(?:\.\d+)?)\s*(h|hr|hrs|hours?|m|min|mins|minutes?|s|sec|secs|seconds?)\b(?:\s*timer)?|\btimer\s+(?:for\s+)?(\d+(?:\.\d+)?)\s*(h|hr|hrs|hours?|m|min|mins|minutes?|s|sec|secs|seconds?)\b/i;
 
+  // A tiny, safe Markdown renderer for Moorthy's answers: paragraphs, "- " and
+  // "1. " lists, "### " headings, **bold**, *italic* and `code`. Builds DOM
+  // nodes; never touches innerHTML.
+  function inline(parent, text) {
+    const re = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`)/g;
+    let last = 0, m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const tok = m[0];
+      if (tok.startsWith('**')) parent.appendChild(el('strong', '', tok.slice(2, -2)));
+      else if (tok.startsWith('`')) parent.appendChild(el('code', '', tok.slice(1, -1)));
+      else parent.appendChild(el('em', '', tok.slice(1, -1)));
+      last = m.index + tok.length;
+    }
+    if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+  }
+  function renderMd(node, text) {
+    node.replaceChildren();
+    let list = null, para = null;
+    for (const raw of String(text).split('\n')) {
+      const line = raw.trimEnd();
+      const bullet = line.match(/^\s*[-*•]\s+(.*)$/);
+      const num = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
+      const head = line.match(/^#{1,4}\s+(.*)$/);
+      if (!line.trim()) { list = null; para = null; continue; }
+      if (bullet || num) {
+        const kind = bullet ? 'ul' : 'ol';
+        if (!list || list.tagName.toLowerCase() !== kind) { list = el(kind); node.appendChild(list); }
+        const li = el('li'); inline(li, bullet ? bullet[1] : num[2]); list.appendChild(li);
+        para = null; continue;
+      }
+      list = null;
+      if (head) { const h = el('h4'); inline(h, head[1]); node.appendChild(h); para = null; continue; }
+      if (para) { para.appendChild(document.createElement('br')); inline(para, line); }
+      else { para = el('p'); inline(para, line); node.appendChild(para); }
+    }
+  }
+  const scrollChat = () => { $('bubbles').scrollTop = $('bubbles').scrollHeight; };
   function addBubble(text, who) {
     $('convo').hidden = false;
-    const b = el('div', `bubble ${who}`, text);
+    const b = el('div', `bubble ${who}`);
+    if (who === 'ai') renderMd(b, text); else b.textContent = text;
     $('bubbles').appendChild(b);
-    $('bubbles').scrollTop = $('bubbles').scrollHeight;
+    scrollChat();
     return b;
   }
   function addActs(acts) {
@@ -604,7 +847,7 @@
     const w = el('div', 'acts');
     for (const a of acts) {
       const c = el('span', `act ${a.kind}`);
-      c.append(el('i', '', { add: '+', done: '✓', del: '−', tmr: '▸' }[a.kind] || '•'), document.createTextNode(a.text));
+      c.append(el('i', '', { add: '+', done: '✓', del: '−', tmr: '▸', link: '↗', unlink: '−' }[a.kind] || '•'), document.createTextNode(a.text));
       w.appendChild(c);
     }
     $('bubbles').appendChild(w);
@@ -629,15 +872,26 @@
     return { secs, label: lab ? capitalise(lab[1]) : 'Timer' };
   }
 
-  // Instant, offline path for the obvious stuff. Returns null when the message
-  // needs real understanding.
-  async function local(text) {
+  // Instant, offline path for plain commands ("10 minute timer", "add essay by
+  // Friday", "add link Quizlet quizlet.com"). Returns null for anything that
+  // needs real understanding, which goes to Moorthy. Regex only: no Claude call.
+  const LINK_RE = /^(?:add|save|new)\s+(?:a\s+)?(?:quick\s*)?link\s+(?:to\s+|for\s+)?(.+?)\s*[:\-–]?\s+((?:https?:\/\/)?[\w-]+(?:\.[\w-]+)+\S*)$/i;
+  const COMMAND_START = /^(add|remind me to|new task|complete|finish(ed)?|done with|mark|check off|tick|delete|remove|cancel task|show|list)\b/i;
+  async function local(text, { offline = false } = {}) {
     const tmr = timerFrom(text);
     if (tmr) {
       startTimer(tmr.secs, tmr.label);
       return { reply: `Timer set for ${fmt(tmr.secs)}.`, acts: [{ kind: 'tmr', text: fmt(tmr.secs) }] };
     }
-    const intent = await parser.parse(text);
+    const lk = text.match(LINK_RE);
+    if (lk) {
+      const url = /^https?:\/\//i.test(lk[2]) ? lk[2] : `https://${lk[2]}`;
+      const n = addLink(capitalise(lk[1]), url);
+      if (n) return { reply: `Added ${n} to your quick links.`, acts: [{ kind: 'link', text: n }] };
+    }
+    // Questions, multi-part requests and anything chatty go to Claude.
+    if (!offline && (!COMMAND_START.test(text) || /\?|\b(and then|also|plus|explain|why|how)\b/i.test(text) || text.split(/\s+/).length > 14)) return null;
+    const intent = parser.parseLocal(text);
     if (intent.action === 'add_task') {
       // "add a, b and c" → three reminders. Only split when there are commas, so
       // "call mom and dad" stays one item.
@@ -645,7 +899,7 @@
       const pieces = raw.includes(',') ? raw.split(/\s*,\s*(?:and\s+)?|\s+and\s+(?=[^,]*$)/i).filter(Boolean) : [raw];
       const acts = [];
       for (const p of pieces) {
-        const sub = await parser.parse(`add ${p}`);
+        const sub = parser.parseLocal(`add ${p}`);
         const params = sub.action === 'add_task' ? sub.params : { title: p, due: null };
         await store.addTask({ title: capitalise(params.title), due: params.due || null });
         acts.push({ kind: 'add', text: capitalise(params.title) + (params.due ? ` · ${friendlyDue(params.due).text}` : '') });
@@ -683,58 +937,115 @@
         const secs = Math.min(24 * 3600, Math.round(+a.seconds));
         startTimer(secs, capitalise(a.label || 'Timer').slice(0, 40));
         acts.push({ kind: 'tmr', text: fmt(secs) });
+      } else if (a.type === 'add_link' && a.name && a.url) {
+        const n = addLink(a.name, a.url);
+        if (n) acts.push({ kind: 'link', text: n });
+      } else if (a.type === 'remove_link' && a.name) {
+        const n = removeLink(a.name);
+        if (n) acts.push({ kind: 'unlink', text: n });
       }
     }
     return acts;
   }
 
-  // A message that needs understanding: several items without commas, a
-  // question, or anything the regex parser can't place.
-  function needsBrain(text) {
-    return /\b(and then|also|plus|i need to|i have to|i've got|gotta|help|what|why|how|should|plan|organi[sz]e)\b/i.test(text) || text.split(/\s+/).length > 14;
+  // Stream Moorthy's answer from /api/desk/chat (Server-Sent Events over a POST).
+  async function askMoorthy(text, bubble) {
+    const res = await fetch('/api/desk/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: text,
+        tasks: await store.getTasks(),
+        due: dueItems.slice(0, 20).map((d) => ({ title: d.title, date: d.date, course: d.course })),
+        links: links.map((l) => ({ name: l.name })),
+        history: history.slice(-11, -1),
+      }),
+    });
+    if ((res.headers.get('content-type') || '').includes('application/json')) {
+      const r = await res.json();
+      if (r.available === false) { config.brain = false; renderStatus(); return null; }
+      throw new Error(r.error || 'chat failed');
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '', shown = '', done = null;
+    for (;;) {
+      const { value, done: end } = await reader.read();
+      if (end) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const ev = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!ev.startsWith('data: ')) continue;
+        const msg = JSON.parse(ev.slice(6));
+        if (msg.t === 'delta') {
+          shown += msg.text;
+          bubble.classList.remove('typing'); bubble.classList.add('streaming');
+          renderMd(bubble, shown);
+          scrollChat();
+        } else if (msg.t === 'done') done = msg;
+        else if (msg.t === 'error') throw new Error(msg.error);
+      }
+    }
+    bubble.classList.remove('streaming');
+    return done || { reply: shown, actions: [] };
   }
 
   async function send(text) {
     addBubble(text, 'me');
     history.push({ role: 'user', text });
     const ask = $('ask');
-    let result = null;
-
-    if (!(config.brain && needsBrain(text))) result = await local(text);
+    let result = await local(text);
 
     if (!result && config.brain) {
       ask.classList.add('thinking');
       const tb = typing();
       try {
-        const r = await (await fetch('/api/desk/assist', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text, tasks: await store.getTasks(), history: history.slice(-8) }),
-        })).json();
-        if (r.available === false) { config.brain = false; renderStatus(); }
-        else if (r.error) result = { reply: 'I hit a snag reaching Claude. Try again in a moment.', acts: [] };
-        else result = { reply: r.reply || 'Done.', acts: await applyActions(r.actions) };
-      } catch {
-        result = { reply: 'I couldn’t reach the local server.', acts: [] };
-      } finally {
+        const r = await askMoorthy(text, tb);
+        if (r) {
+          const acts = await applyActions(r.actions);
+          const reply = r.reply || (acts.length ? 'Done.' : '…');
+          tb.className = 'bubble ai';
+          renderMd(tb, reply);
+          result = { reply, acts, shown: true };
+        }
+      } catch (err) {
+        console.warn('Moorthy:', err);
         tb.remove();
+        result = { reply: 'I couldn’t reach Claude just now. Check that the desk server is running, then try again.', acts: [] };
+      } finally {
         ask.classList.remove('thinking');
       }
     }
-    if (!result) result = await local(text);
+    if (!result) result = await local(text, { offline: true });
     if (!result) {
       result = {
-        reply: config.brain
-          ? 'I’m not sure what to do with that.'
-          : 'Offline, I can add, finish and delete reminders and set timers. Try “add essay by Friday” or “10 minute timer”.',
+        reply: 'Offline, I can add, finish and delete reminders, set timers and add links. Try “add essay by Friday” or “10 minute timer”.',
         acts: [],
       };
     }
-    addBubble(result.reply, 'ai');
+    if (!result.shown) addBubble(result.reply, 'ai');
     addActs(result.acts);
-    history.push({ role: 'jarvis', text: result.reply });
-    if (result.acts.some((a) => a.kind !== 'tmr')) renderReminders();
+    history.push({ role: 'moorthy', text: result.reply, acts: result.acts });
+    saveHistory();
+    if (result.acts.some((a) => a.kind === 'add' || a.kind === 'done' || a.kind === 'del')) renderReminders();
   }
+
+  // Bring back the last conversation, so an explanation survives a reload.
+  function restoreChat() {
+    if (!history.length) return;
+    for (const m of history.slice(-20)) {
+      addBubble(m.text, m.role === 'user' ? 'me' : 'ai');
+      if (m.acts) addActs(m.acts);
+    }
+    $('convo').hidden = true;
+  }
+  $('convoNew').onclick = () => {
+    history.length = 0; saveHistory();
+    $('bubbles').replaceChildren();
+    $('convo').hidden = true;
+    input.focus();
+  };
 
   const input = $('askInput');
   const sendBtn = $('send');
@@ -749,6 +1060,7 @@
     send(v);
   });
   $('convoClose').onclick = () => { $('convo').hidden = true; };
+  input.addEventListener('focus', () => { if ($('bubbles').childElementCount) { $('convo').hidden = false; scrollChat(); } });
   document.addEventListener('keydown', (e) => {
     const typingInField = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
     if ((e.key === '/' && !typingInField) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
@@ -772,6 +1084,7 @@
     renderReminders();
     loadClassroom();
     loadWeather();
+    loadSchool();
     const stale = !briefData || !briefData.at || Date.now() - briefData.at > 4 * 60 * 1000;
     if (stale) loadBrief(true);
     const mins = Math.round(awayMs / 60000);
@@ -807,10 +1120,21 @@
     renderTimer();
     if (timer.endAt) tick = setInterval(renderTimer, 250);
     await renderReminders();
+    renderLinks();
+    restoreChat();
     renderBrief();
     renderMail(true);
     loadWeather();
+    // Weather used to load once and never again; keep it current all day.
+    setInterval(() => { if (!document.hidden) loadWeather(); }, 15 * 60 * 1000);
+    window.addEventListener('online', () => loadWeather());
+    document.addEventListener('visibilitychange', () => {
+      const last = LS.get('desk.wx', null);
+      if (!document.hidden && (!last || Date.now() - last.at > 15 * 60 * 1000)) loadWeather();
+    });
     await loadClassroom();
+    await loadSchool();
+    setInterval(() => { if (!document.hidden) loadSchool(); }, 60 * 1000);
     const fresh = briefData && briefData.at && Date.now() - briefData.at < 10 * 60 * 1000 && !briefData.local;
     if (!fresh) loadBrief(false); else renderMail();
     setInterval(renderHeader, 60 * 1000);

@@ -8,5 +8,7 @@
   "schoolDomain": "",
   "gmailToolPrefix": "mcp__claude_ai_Gmail",
   "briefModel": "sonnet",
-  "chatModel": "haiku"
+  "chatModel": "sonnet",
+  "wallpaper": "",
+  "classroomIgnore": []
 }

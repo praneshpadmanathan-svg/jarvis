@@ -174,5 +174,7 @@ window.JARVIS = window.JARVIS || {};
     }
   }
 
-  window.JARVIS.parser = { parse };
+  // parseLocal: regex only, never leaves the machine (the desk uses it for
+  // instant commands and sends everything else straight to Moorthy).
+  window.JARVIS.parser = { parse, parseLocal: parseSync };
 })();

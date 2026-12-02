@@ -33,6 +33,11 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.jpeg': 'image/jpeg',
+  '.ico': 'image/x-icon',
 };
 
 // Read-only tool surface. No Write/Edit/Bash — a misheard sentence must never
@@ -72,6 +77,8 @@ function runClaude(prompt, opts = {}) {
     timeout = CLAUDE_TIMEOUT,
     model = MODEL,
     strictMcp = false,
+    systemFile = null, // replaces Claude Code's default (coding) system prompt
+    onDelta = null,    // stream text as it is written
   } = opts;
   return new Promise((resolve) => {
     const bin = findCli();
@@ -86,6 +93,8 @@ function runClaude(prompt, opts = {}) {
     const deny = [...ALWAYS_DENY, ...disallow];
     if (deny.length) args.push('--disallowed-tools', deny.join(','));
     if (strictMcp) args.push('--strict-mcp-config');
+    if (systemFile) args.push('--system-prompt-file', `"${systemFile}"`);
+    if (onDelta) args.push('--output-format', 'stream-json', '--verbose', '--include-partial-messages');
 
     const isShim = /\.(cmd|bat)$/i.test(bin);
     let child;
@@ -97,8 +106,22 @@ function runClaude(prompt, opts = {}) {
     }
     let out = '';
     let errText = '';
+    let streamed = '';
+    let line = '';
     const timer = setTimeout(() => child.kill(), timeout);
-    child.stdout.on('data', (d) => { out += d; });
+    child.stdout.on('data', (d) => {
+      if (!onDelta) { out += d; return; }
+      // stream-json: one event per line. Text arrives as content_block_delta.
+      line += d;
+      let i;
+      while ((i = line.indexOf('\n')) >= 0) {
+        const l = line.slice(0, i); line = line.slice(i + 1);
+        let ev; try { ev = JSON.parse(l); } catch { continue; }
+        const delta = ev.type === 'stream_event' && ev.event && ev.event.delta;
+        if (delta && delta.type === 'text_delta') { streamed += delta.text; onDelta(delta.text); }
+        else if (ev.type === 'result' && typeof ev.result === 'string') out = ev.result;
+      }
+    });
     child.stderr.on('data', (d) => { errText += d; });
     child.on('error', (err) => {
       clearTimeout(timer);
@@ -110,7 +133,7 @@ function runClaude(prompt, opts = {}) {
         resolve({ available: true, error: (errText || `exit ${code}`).trim().slice(0, 400) });
         return;
       }
-      resolve({ available: true, text: out.trim() });
+      resolve({ available: true, text: (out || streamed).trim() });
     });
     child.stdin.end(prompt);
   });
