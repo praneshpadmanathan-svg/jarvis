@@ -1,0 +1,12 @@
+{
+  "name": "",
+  "city": "",
+  "latitude": null,
+  "longitude": null,
+  "units": "f",
+  "classroomIcal": "",
+  "schoolDomain": "",
+  "gmailToolPrefix": "mcp__claude_ai_Gmail",
+  "briefModel": "sonnet",
+  "chatModel": "haiku"
+}
