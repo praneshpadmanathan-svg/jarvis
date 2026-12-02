@@ -805,3 +805,176 @@ li.tidying .r-title {
 .due-list li:has(> .due-link) { display: block; }
 .due-link { display: grid; grid-template-columns: 4px 1fr; gap: 10px; color: inherit; text-decoration: none; border-radius: 8px; }
 .due-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* ---------- now playing (Spotify, via the Windows media keys) ---------- */
+.np {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0;
+  height: 30px; padding: 0 3px 0 5px; border-radius: 15px;
+  background: var(--material); box-shadow: var(--shadow);
+  backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+  font-size: 13px; color: var(--label);
+}
+.np-disc {
+  width: 20px; height: 20px; border-radius: 50%; flex: none;
+  background:
+    radial-gradient(circle, #0b1630 0 17%, rgba(255, 255, 255, 0.55) 18% 21%, transparent 22%),
+    repeating-radial-gradient(circle, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.18) 2px 3px),
+    conic-gradient(from 20deg, #ffc76b, #ff8a5c, #5fe3ff, #3ddc84, #ffc76b);
+  box-shadow: 0 0 10px -2px rgba(255, 199, 107, 0.65);
+  animation: spin 3.2s linear infinite; animation-play-state: paused;
+}
+.playing .np-disc { animation-play-state: running; }
+.off .np-disc { filter: grayscale(1) brightness(0.7); box-shadow: none; }
+.np-text { max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 30px; }
+.np-title { font-weight: 600; }
+.np-artist { color: var(--label-2); }
+.np-artist:not(:empty)::before { content: " · "; }
+.np-ctrls, .f-ctrls { display: flex; align-items: center; gap: 2px; }
+.np-ctrls button {
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: none; color: var(--label-2);
+  transition: transform 0.15s ease, color 0.15s, background 0.15s;
+}
+.np-ctrls button:hover { color: var(--label); background: var(--fill); }
+.np-ctrls button:active, .f-ctrls button:active { transform: scale(0.9); }
+.np-ctrls .np-pp { background: var(--label); color: #0a1630; }
+.np-ctrls .np-pp:hover { background: #fff; color: #0a1630; }
+.np-ctrls svg, .f-ctrls svg { width: 13px; height: 13px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.np-pp .i-pause { display: none; stroke-width: 2.8; }
+.playing .np-pp .i-play { display: none; }
+.playing .np-pp .i-pause { display: block; }
+.np-open { display: none; }
+.off .np-ctrls, .off .f-ctrls { display: none; }
+.off .np-open {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border: 0; border-radius: 12px;
+  background: color-mix(in srgb, var(--green) 22%, transparent); color: var(--green); font-size: 12px; font-weight: 600;
+}
+.busy .np-ctrls, .busy .f-ctrls { opacity: 0.6; pointer-events: none; }
+.np-title.fresh, .f-title.fresh { animation: songIn 0.6s ease both; }
+@keyframes songIn { from { opacity: 0; transform: translateY(4px); } }
+.np-title.fresh { display: inline-block; }
+.act.music i { background: var(--green); }
+@media (max-width: 700px) { .np-text { display: none; } }
+
+/* ---------- focus mode: the wallpaper, a big timer and the music ---------- */
+body.focus { overflow: hidden; }
+body.focus .desk, body.focus .chat { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.45s ease, visibility 0s linear 0.45s; }
+.wall-shade { transition: opacity 0.9s ease; }
+body.focus .wall-shade { opacity: 0.45; }
+body.bare .wall-shade { opacity: 0; }
+
+.focus {
+  position: fixed; inset: 0; z-index: 20;
+  display: grid; place-items: center;
+  color: #fff; font-family: "Plus Jakarta Sans", var(--font);
+  animation: focusIn 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes focusIn { from { opacity: 0; transform: scale(1.03); } }
+
+.f-bar { position: absolute; top: 22px; right: 24px; display: flex; gap: 10px; transition: opacity 0.5s ease; }
+.f-btn {
+  width: 40px; height: 40px; padding: 0; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 22, 48, 0.35); color: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+  transition: color 0.15s, background 0.15s, transform 0.15s;
+}
+.f-btn:hover { color: #fff; background: rgba(10, 22, 48, 0.6); }
+.f-btn:active { transform: scale(0.92); }
+.f-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.f-stage { display: flex; flex-direction: column; align-items: center; gap: 22px; transition: opacity 0.6s ease, transform 0.6s ease; }
+.f-ring-wrap { position: relative; width: min(54vmin, 400px); aspect-ratio: 1; }
+.f-ring-wrap::before {
+  content: ""; position: absolute; inset: 9%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(3, 9, 28, 0.5) 0%, rgba(3, 9, 28, 0.22) 62%, transparent 72%);
+}
+.f-ring { position: relative; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.f-ring circle { fill: none; stroke-width: 2.6; }
+.f-ring .track { stroke: rgba(255, 255, 255, 0.14); }
+.f-ring .bar {
+  stroke: url(#fGrad); stroke-linecap: round;
+  filter: drop-shadow(0 0 5px rgba(255, 199, 107, 0.55));
+  transition: stroke-dashoffset 0.25s linear;
+}
+.f-ring-wrap.ringing { animation: pulse 1s ease-in-out infinite; }
+.f-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.f-label {
+  margin: 0; font-family: "Sora", var(--font-display); font-size: 12px; font-weight: 600;
+  letter-spacing: 0.24em; text-transform: uppercase; color: #ffc76b; text-shadow: 0 0 14px rgba(255, 199, 107, 0.5);
+  max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.f-time {
+  margin: 0; font-family: "Inter", var(--font-display); font-weight: 200;
+  font-size: clamp(54px, 12.5vmin, 100px); line-height: 1; letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums; text-shadow: 0 2px 30px rgba(0, 8, 30, 0.65);
+}
+
+.f-presets {
+  display: flex; align-items: center; gap: 4px; padding: 4px;
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(10, 22, 48, 0.38);
+  backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+  transition: opacity 0.4s ease;
+}
+.f-presets button {
+  width: 42px; height: 30px; padding: 0; border: 0; border-radius: 999px; background: none;
+  color: rgba(255, 255, 255, 0.72); font-family: "Sora", var(--font-display); font-size: 13px; font-weight: 600;
+  transition: color 0.15s, background 0.15s;
+}
+.f-presets button:hover { color: #fff; }
+.f-presets button.on { background: rgba(255, 199, 107, 0.2); color: #ffd894; }
+.f-unit { padding: 0 10px 0 4px; font-family: "Sora", var(--font-display); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.45); }
+.focus.running .f-presets, .focus.paused .f-presets { opacity: 0.28; pointer-events: none; }
+
+.f-actions { display: flex; gap: 14px; }
+.f-round {
+  min-width: 116px; height: 44px; padding: 0 22px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(10, 22, 48, 0.38); color: #fff;
+  font-family: "Sora", var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: 0.02em;
+  backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+  transition: transform 0.15s ease, background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.f-round.go { border-color: transparent; background: linear-gradient(135deg, #ffd27f, #ffa24a); color: #2a1500; box-shadow: 0 10px 32px -10px rgba(255, 173, 66, 0.8); }
+.focus.running .f-round.go { border-color: rgba(255, 199, 107, 0.45); background: rgba(10, 22, 48, 0.45); color: #ffd894; box-shadow: none; }
+.f-round:active { transform: scale(0.95); }
+.f-round:disabled { opacity: 0.35; cursor: default; }
+
+.f-music {
+  display: flex; align-items: center; gap: 12px; margin-top: 10px;
+  width: min(440px, calc(100vw - 32px)); padding: 8px 8px 8px 10px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(10, 22, 48, 0.42);
+  backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
+  box-shadow: 0 18px 50px -20px rgba(0, 5, 22, 0.9);
+}
+.np-disc.big { width: 42px; height: 42px; }
+.f-track { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.f-title, .f-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.f-title { font-size: 14.5px; font-weight: 700; }
+.f-artist { font-size: 12.5px; color: rgba(255, 255, 255, 0.62); }
+.f-ctrls button {
+  width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: none; color: rgba(255, 255, 255, 0.85);
+  transition: transform 0.15s ease, background 0.15s, color 0.15s;
+}
+.f-ctrls button:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.f-ctrls svg { width: 17px; height: 17px; }
+.f-ctrls .np-pp { width: 44px; height: 44px; background: #fff; color: #0a1630; box-shadow: 0 6px 20px -6px rgba(255, 255, 255, 0.5); }
+.f-ctrls .np-pp:hover { background: #fff; color: #0a1630; }
+.f-music .np-open { margin-right: 4px; }
+
+.f-hint {
+  position: absolute; left: 16px; right: 16px; bottom: 24px; margin: 0; text-align: center;
+  font-size: 12.5px; color: rgba(255, 255, 255, 0.55); letter-spacing: 0.02em;
+  animation: hintOut 1.2s ease 6s forwards;
+}
+@keyframes hintOut { to { opacity: 0; } }
+
+/* H: just the background. */
+body.bare .f-stage, body.bare .f-bar, body.bare .f-hint { opacity: 0; pointer-events: none; }
+body.bare .f-stage { transform: scale(0.97); }
+body.bare.still, body.bare.still * { cursor: none; }
+
+@media (max-height: 640px) {
+  .f-stage { gap: 14px; }
+  .f-ring-wrap { width: min(46vmin, 400px); }
+}

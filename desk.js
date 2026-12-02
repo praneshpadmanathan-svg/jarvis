@@ -17,7 +17,7 @@
   let config = { name: '', brain: false, classroom: false };
   let dueItems = []; // Classroom events, next 14 days
   // Bump BRIEF_V when the briefing rules change so old cached briefings are dropped.
-  const BRIEF_V = 3;
+  const BRIEF_V = 4;
   let briefData = ((b) => (b && b.v === BRIEF_V ? b : null))(LS.get('desk.brief', null));
 
   // ---------------------------------------------------------------- helpers
@@ -347,6 +347,7 @@
     st.className = `round ${running ? 'pause' : 'start'}`;
     $('tCancel').disabled = !(running || paused);
     document.querySelectorAll('#presets button').forEach((b) => b.classList.toggle('on', +b.dataset.m * 60 === timer.total));
+    renderFocusTimer(left, running, paused);
     if (running && left <= 0) finishTimer();
   }
   function saveTimer() { LS.set('desk.timer', timer); }
@@ -370,12 +371,15 @@
     timer.endAt = null; timer.pausedLeft = null; timer.label = 'Timer';
     saveTimer(); clearInterval(tick);
     $('timer').classList.remove('ringing');
+    $('fRingWrap').classList.remove('ringing');
     renderTimer();
   }
   function finishTimer() {
     const label = timer.label;
     cancelTimer();
     $('timer').classList.add('ringing');
+    $('fRingWrap').classList.add('ringing');
+    setBare(false); // in focus mode, bring the timer back into view
     chime();
     toast(`${label === 'Timer' ? 'Timer' : label} is done`, {
       icon: 'bell', action: 'Stop', onAction: () => $('timer').classList.remove('ringing'), ms: 0,
@@ -383,7 +387,7 @@
     if ('Notification' in window && Notification.permission === 'granted') {
       try { new Notification('Timer done', { body: label === 'Timer' ? 'Time is up.' : label, silent: true }); } catch { /* ignore */ }
     }
-    setTimeout(() => $('timer').classList.remove('ringing'), 12000);
+    setTimeout(() => { $('timer').classList.remove('ringing'); $('fRingWrap').classList.remove('ringing'); }, 12000);
   }
   function chime() {
     try {
@@ -411,6 +415,187 @@
   });
   $('tStart').onclick = () => (timer.endAt ? pauseTimer() : startTimer());
   $('tCancel').onclick = cancelTimer;
+
+  // ---------------------------------------------------------------- music
+  // Spotify on this PC, through server.js → lib/media.js (Windows media keys).
+  // No account link: play/pause/next/previous and the song in Spotify's title bar.
+  let music = null;
+  let musicBusy = false;
+  let lastSong = '';
+  const MUSIC_LABEL = { play: 'Playing', pause: 'Paused', playpause: 'Play / pause', next: 'Next song', prev: 'Previous song', open: 'Opened Spotify' };
+
+  function renderMusic() {
+    const s = music;
+    const show = !!(s && s.available && !s.error);
+    $('np').hidden = !show;
+    $('fMusic').hidden = !show;
+    if (!show) return;
+    const t = s.track;
+    const title = s.running && t ? t.title : 'Spotify';
+    const artist = !s.running ? 'Not open' : t ? t.artist : s.known ? 'Paused' : 'Playing in the background';
+    for (const [box, ti, ar] of [['np', 'npTitle', 'npArtist'], ['fMusic', 'fTitle', 'fArtist']]) {
+      const b = $(box);
+      b.classList.toggle('playing', !!s.playing);
+      b.classList.toggle('off', !s.running);
+      b.classList.toggle('paused', !!s.running && s.known && !s.playing);
+      $(ti).textContent = title;
+      $(ar).textContent = artist;
+      b.title = s.running && t ? `${t.title} — ${t.artist}` : '';
+    }
+    const song = `${title}|${artist}`;
+    if (lastSong && song !== lastSong) {
+      for (const id of ['npTitle', 'fTitle']) { const n = $(id); n.classList.remove('fresh'); void n.offsetWidth; n.classList.add('fresh'); }
+    }
+    lastSong = song;
+  }
+  async function loadMusic() {
+    if (musicBusy) return;
+    try { music = await (await fetch('/api/desk/media', { cache: 'no-store' })).json(); } catch { music = null; }
+    renderMusic();
+  }
+  async function mediaControl(action) {
+    const r = await fetch('/api/desk/media', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }),
+    });
+    const s = await r.json();
+    if (s && s.available && !s.error) { music = s; renderMusic(); }
+    return s;
+  }
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-media]');
+    if (!b || musicBusy) return;
+    let action = b.dataset.media;
+    // Ask for the state we want, not a blind toggle, whenever we know where it is.
+    if (action === 'playpause' && music) {
+      if (!music.running) action = 'play';
+      else if (music.known) action = music.playing ? 'pause' : 'play';
+    }
+    if ((action === 'play' || action === 'pause') && music && music.running) {
+      music = { ...music, playing: action === 'play', known: true }; // instant feedback
+      renderMusic();
+    }
+    musicBusy = true;
+    document.querySelectorAll('.np, .f-music').forEach((n) => n.classList.add('busy'));
+    try { await mediaControl(action); } catch { /* server away: the next poll tidies up */ } finally {
+      musicBusy = false;
+      document.querySelectorAll('.np, .f-music').forEach((n) => n.classList.remove('busy'));
+      b.blur();
+    }
+  });
+
+  // "pause the music", "next song", "what's playing": instant, no Claude call.
+  function mediaFrom(text) {
+    const t = text.toLowerCase().replace(/[’]/g, "'").replace(/[.!?\s]+$/, '')
+      .replace(/^(?:hey\s+)?(?:moorthy[,\s]+)?(?:please\s+|can you\s+|could you\s+)*/, '').replace(/\s+please$/, '').trim();
+    const what = '(?:\\s+(?:the\\s+|my\\s+|this\\s+)?(?:music|song|track|spotify|playback|tunes?|it))';
+    if (new RegExp(`^(?:pause|stop|mute)${what}?$|^turn\\s+off${what}$|^turn${what}\\s+off$`).test(t)) return 'pause';
+    if (new RegExp(`^(?:play|resume|unpause)${what}?$|^(?:continue|start|turn\\s+on)${what}$|^turn${what}\\s+on$`).test(t)) return 'play';
+    if (/^(?:next|skip)(?:\s+(?:the\s+|this\s+)?(?:song|track|one|it))?$|^(?:play|go\s+to)\s+(?:the\s+)?next\s+(?:song|track|one)$/.test(t)) return 'next';
+    if (/^(?:previous|prev)(?:\s+(?:song|track|one))?$|^(?:last|go\s+back\s+(?:a|one))\s+(?:song|track)$|^(?:play|go\s+(?:back\s+)?to)\s+(?:the\s+)?(?:previous|last)\s+(?:song|track|one)$/.test(t)) return 'prev';
+    if (/^(?:what(?:'s|\s+is)\s+(?:playing|this\s+song|the\s+song|on)|what\s+song\s+is\s+(?:this|playing|on)|now\s+playing)$/.test(t)) return 'now';
+    return null;
+  }
+  async function musicReply(action) {
+    let s;
+    try { s = action === 'now' ? (await loadMusic(), music) : await mediaControl(action); } catch { s = null; }
+    if (!s || !s.available) return { reply: 'Music control works on the desk computer, while the desk server is running.', acts: [] };
+    const t = s.track;
+    const song = t ? `“${t.title}”${t.artist ? ` by ${t.artist}` : ''}` : '';
+    if (!s.running) return { reply: action !== 'play' ? 'Spotify isn’t open.' : 'I couldn’t start Spotify.', acts: [] };
+    let reply;
+    if (action === 'now') reply = s.playing && song ? `${song}.` : song ? `Paused on ${song}.` : 'Nothing is playing right now.';
+    else if (action === 'pause') reply = 'Paused.';
+    else if (action === 'play') reply = song ? `Playing ${song}.` : 'Playing.';
+    else reply = song ? `Now playing ${song}.` : action === 'next' ? 'Skipped.' : 'Went back a song.';
+    return { reply, acts: action === 'now' ? [] : [{ kind: 'music', text: MUSIC_LABEL[action] }] };
+  }
+
+  // ---------------------------------------------------------------- focus mode
+  // Just the living wallpaper, a big timer and the music. H hides even those.
+  let focusOn = false;
+  let stillTimer = null;
+  const fFocus = $('focus');
+
+  function renderFocusTimer(left, running, paused) {
+    $('fTime').textContent = fmt(left);
+    $('fLabel').textContent = running ? (timer.label === 'Timer' ? 'Focus' : timer.label) : paused ? 'Paused' : 'Focus';
+    $('fBar').style.strokeDasharray = String(CIRC);
+    $('fBar').style.strokeDashoffset = String(CIRC * (1 - left / timer.total));
+    fFocus.classList.toggle('running', running);
+    fFocus.classList.toggle('paused', paused);
+    $('fStart').textContent = running ? 'Pause' : paused ? 'Resume' : 'Start';
+    $('fCancel').disabled = !(running || paused);
+    document.querySelectorAll('#fPresets button').forEach((b) => b.classList.toggle('on', +b.dataset.m * 60 === timer.total));
+  }
+  function setBare(on) {
+    if (!focusOn) on = false;
+    document.body.classList.toggle('bare', on);
+    document.body.classList.remove('still');
+    clearTimeout(stillTimer);
+    if (on) stillTimer = setTimeout(() => document.body.classList.add('still'), 2500);
+  }
+  function enterFocus() {
+    if (focusOn) return;
+    focusOn = true;
+    $('convo').hidden = true;
+    if (document.activeElement) document.activeElement.blur();
+    fFocus.hidden = false;
+    document.body.classList.add('focus');
+    renderTimer();
+    loadMusic();
+    // Full screen hides the browser too; Esc (which leaves full screen) leaves focus.
+    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    }
+  }
+  function exitFocus() {
+    if (!focusOn) return;
+    focusOn = false;
+    setBare(false);
+    document.body.classList.remove('focus');
+    fFocus.hidden = true;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+  $('focusBtn').onclick = enterFocus;
+  $('fExit').onclick = exitFocus;
+  $('fHide').onclick = () => {
+    setBare(true);
+    toast('Just the background. Click anywhere or press H to bring the controls back.', { icon: 'check', ms: 2800 });
+  };
+  $('fStart').onclick = () => (timer.endAt ? pauseTimer() : startTimer());
+  $('fCancel').onclick = cancelTimer;
+  $('fPresets').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    timer = { total: +b.dataset.m * 60, endAt: null, pausedLeft: null, label: 'Focus' };
+    saveTimer(); renderTimer();
+  });
+  // In "just the background", any click brings the controls back.
+  fFocus.addEventListener('click', (e) => {
+    if (document.body.classList.contains('bare')) { e.stopPropagation(); setBare(false); return; }
+    if (e.target.closest('button')) e.target.closest('button').blur();
+  }, true);
+  fFocus.addEventListener('mousemove', () => {
+    if (!document.body.classList.contains('bare')) return;
+    document.body.classList.remove('still');
+    clearTimeout(stillTimer);
+    stillTimer = setTimeout(() => document.body.classList.add('still'), 2500);
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement || !focusOn) return;
+    // Esc left full screen: step back one level, like Esc does when windowed.
+    if (document.body.classList.contains('bare')) setBare(false); else exitFocus();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (/INPUT|TEXTAREA/.test(document.activeElement.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (!focusOn) { if (k === 'f') { e.preventDefault(); enterFocus(); } return; }
+    e.stopImmediatePropagation();
+    if (k === 'escape') { if (document.body.classList.contains('bare')) setBare(false); else exitFocus(); }
+    else if (k === 'h') setBare(!document.body.classList.contains('bare'));
+    else if (k === ' ' || k === 'spacebar') { e.preventDefault(); timer.endAt ? pauseTimer() : startTimer(); }
+    else if (k === 'f') exitFocus();
+  }, true);
 
   // ---------------------------------------------------------------- classroom
   async function loadClassroom() {
@@ -601,8 +786,7 @@
   async function refreshChips() {
     const chips = $('briefChips');
     chips.replaceChildren();
-    const tasks = (await store.getTasks()).filter((t) => !t.completed);
-    const todays = tasks.filter((t) => t.due && dayDiff(t.due) <= 0).length;
+    // The to-do list has its own widget; the summary never counts or lists it.
     const homeUnread = config.brain ? ((briefData && briefData.mail) || []).filter((m) => m.unread).length : 0;
     const unread = homeUnread + (school.connected ? school.unread : 0);
     const add = (color, strong, rest) => {
@@ -613,23 +797,14 @@
     };
     if ((config.brain && briefData && briefData.mailChecked !== false) || school.connected) add('var(--blue)', String(unread), unread === 1 ? 'unread email' : 'unread emails');
     if (school.connected && school.unread) add('var(--green)', String(school.unread), 'from school');
-    add('var(--orange)', String(tasks.length), tasks.length === 1 ? 'to-do' : 'to-dos');
-    if (todays) add('var(--red)', String(todays), 'due today or late');
     if (config.classroom) add('var(--green)', String(dueItems.length), 'due in 2 weeks');
     if (timer.endAt) add('var(--orange)', fmt(timeLeft()), 'on the timer');
   }
 
-  function localSummary(tasks) {
-    const open = tasks.filter((t) => !t.completed);
-    const late = open.filter((t) => t.due && dayDiff(t.due) < 0);
-    const today = open.filter((t) => t.due && dayDiff(t.due) === 0);
+  // Offline summary: Classroom only. To-dos stay in their own widget.
+  function localSummary() {
     const next = dueItems[0];
-    const bits = [];
-    if (late.length) bits.push(`${late.length} overdue, starting with ${late[0].title}`);
-    if (today.length) bits.push(`Today: ${today.slice(0, 3).map((t) => t.title).join(', ')}`);
-    if (next) bits.push(`${next.title} · ${friendlyDue(next.date).text}`);
-    if (!bits.length) bits.push(open.length ? `${open.length} open to-do${open.length > 1 ? 's' : ''}, nothing urgent` : 'All clear, nothing urgent');
-    return bits;
+    return next ? [`${next.title} · ${friendlyDue(next.date).text}`] : ['All clear, nothing urgent'];
   }
 
   // The briefing is a few short bullets. Older replies (and anything odd) may
@@ -875,7 +1050,7 @@
     const w = el('div', 'acts');
     for (const a of acts) {
       const c = el('span', `act ${a.kind}`);
-      c.append(el('i', '', { add: '+', done: '✓', del: '−', tmr: '▸', link: '↗', unlink: '−' }[a.kind] || '•'), document.createTextNode(a.text));
+      c.append(el('i', '', { add: '+', done: '✓', del: '−', tmr: '▸', link: '↗', unlink: '−', music: '♪' }[a.kind] || '•'), document.createTextNode(a.text));
       w.appendChild(c);
     }
     $('bubbles').appendChild(w);
@@ -906,6 +1081,8 @@
   const LINK_RE = /^(?:add|save|new)\s+(?:a\s+)?(?:quick\s*)?link\s+(?:to\s+|for\s+)?(.+?)\s*[:\-–]?\s+((?:https?:\/\/)?[\w-]+(?:\.[\w-]+)+\S*)$/i;
   const COMMAND_START = /^(add|remind me to|new task|complete|finish(ed)?|done with|mark|check off|tick|delete|remove|cancel task|show|list)\b/i;
   async function local(text, { offline = false } = {}) {
+    const mc = mediaFrom(text);
+    if (mc) return musicReply(mc);
     const tmr = timerFrom(text);
     if (tmr) {
       startTimer(tmr.secs, tmr.label);
@@ -977,6 +1154,8 @@
       } else if (a.type === 'add_link' && a.name && a.url) {
         const n = addLink(a.name, a.url);
         if (n) acts.push({ kind: 'link', text: n });
+      } else if (a.type === 'media' && MUSIC_LABEL[a.action] && a.action !== 'open') {
+        try { const r = await mediaControl(a.action); if (r && r.available && r.running) acts.push({ kind: 'music', text: MUSIC_LABEL[a.action] }); } catch { /* server away */ }
       } else if (a.type === 'remove_link' && a.name) {
         const n = removeLink(a.name);
         if (n) acts.push({ kind: 'unlink', text: n });
@@ -1156,6 +1335,9 @@
     renderCalendar();
     renderTimer();
     if (timer.endAt) tick = setInterval(renderTimer, 250);
+    loadMusic().then(() => {
+      if (music && music.available) setInterval(() => { if (!document.hidden) loadMusic(); }, 4000);
+    });
     await renderReminders();
     renderLinks();
     restoreChat();

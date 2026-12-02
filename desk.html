@@ -27,6 +27,20 @@
         <h1 id="greeting">Hello</h1>
       </div>
       <div class="top-right">
+        <!-- Now playing: Spotify on this PC, driven by the Windows media keys. -->
+        <div class="np" id="np" hidden>
+          <span class="np-disc" aria-hidden="true"></span>
+          <span class="np-text"><span class="np-title" id="npTitle">Spotify</span><span class="np-artist" id="npArtist"></span></span>
+          <span class="np-ctrls">
+            <button type="button" data-media="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M7 6v12"/><path d="M18 6.5v11L9.5 12Z"/></svg></button>
+            <button type="button" data-media="playpause" class="np-pp" aria-label="Play or pause"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5Z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg></button>
+            <button type="button" data-media="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M17 6v12"/><path d="M6 6.5v11l8.5-5.5Z"/></svg></button>
+          </span>
+          <button type="button" class="np-open" data-media="open">Open Spotify</button>
+        </div>
+        <button class="icon-btn" id="focusBtn" aria-label="Focus mode" title="Focus mode (F)">
+          <svg viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/><circle cx="12" cy="12" r="2.5"/></svg>
+        </button>
         <span class="status" id="brainStatus"><span class="dot"></span><span class="wordmark">Moorthy</span><span class="label">Checking…</span></span>
         <button class="icon-btn" id="refreshAll" aria-label="Refresh everything" title="Refresh">
           <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.34 5.66" /><path d="M20 4v7h-7" /></svg>
@@ -193,6 +207,59 @@
         <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
       </button>
     </form>
+  </section>
+
+  <!-- Focus: just the living wallpaper, a big timer and the music.
+       H hides even those; Esc goes back to the desk. -->
+  <section class="focus" id="focus" aria-label="Focus mode" hidden>
+    <div class="f-bar">
+      <button type="button" class="f-btn" id="fHide" title="Hide everything (H)" aria-label="Hide everything, show just the background">
+        <svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c5.5 0 9 5.5 9.5 7a13 13 0 0 1-2.6 3.6M6.6 6.6C4.4 8 3 10.4 2.5 12c.5 1.5 4 7 9.5 7 1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+      </button>
+      <button type="button" class="f-btn" id="fExit" title="Back to the desk (Esc)" aria-label="Leave focus mode">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="f-stage">
+      <div class="f-ring-wrap" id="fRingWrap">
+        <svg class="f-ring" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="fGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffc76b" /><stop offset="1" stop-color="#5fe3ff" />
+            </linearGradient>
+          </defs>
+          <circle class="track" cx="60" cy="60" r="52" />
+          <circle class="bar" id="fBar" cx="60" cy="60" r="52" />
+        </svg>
+        <div class="f-center">
+          <p class="f-label" id="fLabel">Focus</p>
+          <p class="f-time" id="fTime">25:00</p>
+        </div>
+      </div>
+
+      <div class="f-presets" id="fPresets">
+        <button data-m="15">15</button><button data-m="25">25</button><button data-m="45">45</button><button data-m="60">60</button>
+        <span class="f-unit">min</span>
+      </div>
+      <div class="f-actions">
+        <button type="button" class="f-round ghost" id="fCancel">Reset</button>
+        <button type="button" class="f-round go" id="fStart">Start</button>
+      </div>
+
+      <div class="f-music" id="fMusic" hidden>
+        <span class="np-disc big" aria-hidden="true"></span>
+        <span class="f-track"><span class="f-title" id="fTitle">Spotify</span><span class="f-artist" id="fArtist"></span></span>
+        <span class="f-ctrls">
+          <button type="button" data-media="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M7 6v12"/><path d="M18 6.5v11L9.5 12Z"/></svg></button>
+          <button type="button" data-media="playpause" class="np-pp" aria-label="Play or pause"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5Z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg></button>
+          <button type="button" data-media="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M17 6v12"/><path d="M6 6.5v11l8.5-5.5Z"/></svg></button>
+        </span>
+        <button type="button" class="np-open" data-media="open">Open Spotify</button>
+      </div>
+    </div>
+
+    <p class="f-hint" id="fHint">Space starts the timer · H hides everything · Esc goes back</p>
   </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
