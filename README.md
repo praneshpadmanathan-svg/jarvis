@@ -45,6 +45,59 @@ npm install -g @anthropic-ai/claude-code
 Claude Code is invoked with `--allowed-tools Read,Glob,Grep` — read-only. A
 misheard sentence cannot write files or run shell commands.
 
+## The wall
+
+`wall.html` is a personal start page — live feeds, a task screenshot slot, and a
+drawn backdrop. Set it as your browser homepage.
+
+Feeds come from `/api/feed?src=<group>` (`biology`, `premed`, `tennis`,
+`tennis_news`, `fun`). The browser cannot fetch YouTube or ESPN directly —
+neither sends `Access-Control-Allow-Origin` — so `api/feed.js` fetches them
+server-side, where CORS does not apply. It runs as a Vercel function in
+production and inside `server.js` locally, from the same file.
+
+Two things worth knowing before editing it:
+
+- **Sources are a keyed allowlist**, never a caller-supplied URL. An endpoint
+  that fetches whatever it is handed is an open proxy anyone can point at
+  internal addresses.
+- **Mixed-topic channels are filtered.** Crash Course and Professor Dave cover
+  history and engineering too, so pulling their feeds wholesale put "Medieval
+  Poland" in the biology panel. `ON_TOPIC` lists the channels trusted wholesale;
+  everything else has to match `TOPIC_RE`.
+
+If a feed cannot be reached the panel renders plain source links instead, so the
+page still works with no server at all.
+
+The backdrop is drawn on a canvas — an original helix and drifting cells, no
+downloaded artwork. The task slot accepts drag, paste, or click, downscales the
+image, and keeps it in `localStorage` on that device only.
+
+## The desk
+
+`desk.html` is an Apple-style dashboard for the computer you sit at: a
+briefing, inbox, reminders, timer, weather, calendar and Classroom due dates,
+with a chat bar at the bottom. Run `node server.js` and open
+<http://localhost:4173/desk.html>.
+
+- **Chat** (press `/` or `Ctrl+K`): "add essay by Friday, call grandma and buy
+  grips" becomes three reminders; "10 minute timer for reading" starts the timer.
+  Simple commands run instantly offline; anything open-ended goes to Claude,
+  which can break a messy request into clean to-dos.
+- **Back at your desk:** after five quiet minutes, the next keypress or mouse
+  move counts as sitting down again. The page refreshes and Claude re-reads your inbox.
+- **Reminders** are the same list the HUD uses (`store.js`), so either page sees
+  the other's changes.
+
+Settings live in `desk.config.json` (gitignored; copy `desk.config.example.json`):
+your name, location for weather, the Classroom calendar's secret iCal link, and
+your school's email domain so school mail gets tagged.
+
+The inbox and briefing need the Claude Code CLI signed in with the Gmail
+connector. The briefing call may use only Gmail's read tools; every write
+tool is denied, because the model is reading email from strangers. Without the
+CLI, everything else still works and the summary is written locally.
+
 ## Deploying
 
 The HUD is static, so it hosts anywhere — this repo deploys to Vercel as-is with

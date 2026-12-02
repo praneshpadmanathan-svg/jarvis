@@ -5,3 +5,9 @@ Thumbs.db
 
 # Personal wallpaper (Mikael Gustafsson) - local use only, never published.
 wallpaper.jpg
+
+# Desk dashboard config: holds your private Classroom calendar link.
+desk.config.json
+
+# Classroom To-do pushed by the Chrome extension (private, local only).
+.classroom-cache.json
