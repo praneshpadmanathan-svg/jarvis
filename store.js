@@ -48,10 +48,18 @@ window.JARVIS = window.JARVIS || {};
     return task;
   }
 
+  async function setCompleted(id, completed) {
+    const tasks = readAll();
+    const task = tasks.find((t) => t.id === id);
+    if (task) task.completed = !!completed;
+    writeAll(tasks);
+    return task;
+  }
+
   async function deleteTask(id) {
     const tasks = readAll().filter((t) => t.id !== id);
     writeAll(tasks);
   }
 
-  window.JARVIS.store = { getTasks, addTask, completeTask, deleteTask };
+  window.JARVIS.store = { getTasks, addTask, completeTask, setCompleted, deleteTask };
 })();
