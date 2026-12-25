@@ -34,6 +34,12 @@ Don't use "the average claim is $2,080". It's a real figure, but it makes people
 9. "Airline gave you a voucher? You could have said no."
 10. "What have you been charged for twice this year?"
 
+## The ready-made ad
+
+[`couch-money-ad.mp4`](couch-money-ad.mp4) is 15 seconds, vertical, with original sound. The total in it is labeled as an example. Leave that label in.
+
+Caption: *There's money in your couch. Link in bio, takes about five minutes. #moneytok #claude #lifehack*
+
 ## Three videos to film
 
 **1. The real couch (15 seconds, film this first)**
