@@ -1,0 +1,9 @@
+{
+  "name": "couch-money",
+  "version": "1.0.0",
+  "description": "Finds money you're owed or leaking, gives you one honest total, and writes the message that gets it back.",
+  "author": { "name": "Pranesh Padmanathan", "url": "https://github.com/praneshpadmanathan-svg" },
+  "homepage": "https://github.com/praneshpadmanathan-svg/couch-money-claude-skill",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "keywords": ["refunds", "unclaimed money", "subscriptions", "bills", "personal finance", "consumer rights"]
+}

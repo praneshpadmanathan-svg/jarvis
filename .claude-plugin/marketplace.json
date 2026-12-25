@@ -1,0 +1,8 @@
+{
+  "name": "couch-money",
+  "owner": { "name": "Pranesh Padmanathan" },
+  "description": "Find the money you forgot about.",
+  "plugins": [
+    { "name": "couch-money", "source": "./", "description": "Finds money you're owed or leaking, gives you one honest total, and writes the message that gets it back." }
+  ]
+}
