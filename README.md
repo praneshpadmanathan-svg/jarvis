@@ -58,7 +58,7 @@ Found a rule that's out of date? [Open an issue](../../issues) with a link to th
 
 ```
 python -m unittest discover tests
-python build.py
+python tools/build.py
 ```
 
 The skill is in [`skills/couch-money`](skills/couch-money). The website is `index.html` and `site/`.

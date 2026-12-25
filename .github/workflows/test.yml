@@ -11,4 +11,4 @@ jobs:
         with: { python-version: "3.12" }
       - run: python -m unittest discover tests
       - name: Download matches the source
-        run: python build.py && git diff --exit-code download
+        run: python tools/build.py && git diff --exit-code download
