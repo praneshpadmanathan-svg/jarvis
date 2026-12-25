@@ -15,7 +15,7 @@ Say **"check my couch"** and Claude looks through the places people lose money: 
 In Claude Code:
 
 ```
-/plugin marketplace add praneshpadmanathan-svg/couch-money-claude-skill
+/plugin marketplace add praneshpadmanathan-svg/jarvis
 /plugin install couch-money@couch-money
 ```
 
