@@ -1,58 +1,48 @@
-# Couch Money
+# Good Genie
 
-**Claude checks your couch cushions for money you forgot about.**
+**AI is a bad genie. It grants exactly what you said. Good Genie asks up to three quick questions, then hands you the finished thing.**
 
-![A red couch under the words "Check your couch."](site/og.png)
+![A pink genie made of smoke rising from a green table lamp](site/og.png)
 
-Say **"check my couch"** and Claude looks through the places people lose money: old accounts, refunds that never came, cancelled flights, double charges, medical bills, old retirement plans and subscriptions nobody uses. You get one honest total and a finished message for the first thing to claim.
+> **You:** plan my mom's birthday
+>
+> **Good Genie:** Three quick ones, or just say "go":
+> **1. How many people?** a) 6 or so b) around 15 c) 25 or more
+> **2. What would she love most?** a) an easy day b) everyone in one place c) a surprise
+> **3. What can you spend?** a) under $100 b) $100 to $300 c) more
+>
+> **You:** 1a 2a 3a
+>
+> **Good Genie:** *one plan, with times, food, a shopping list and the invite text*
 
 ## Add it to Claude
 
-1. Download [`couch-money.skill`](download/couch-money.skill).
+1. Download [`good-genie.skill`](download/good-genie.skill).
 2. Open [claude.ai/plugins](https://claude.ai/plugins), choose **Add**, then **Upload plugin**. Code execution needs to be on, in Settings under Capabilities.
-3. Say **"check my couch."**
+3. Ask for something the way you normally would, or start with "genie".
 
 In Claude Code:
 
 ```
 /plugin marketplace add praneshpadmanathan-svg/jarvis
-/plugin install couch-money@couch-money
+/plugin install good-genie@good-genie
 ```
 
-## Things to say
+## The deal
 
-| Say | You get |
-|---|---|
-| "Check my couch" | A full sweep, one total and a results page |
-| "They won't refund me" | Where you stand, and a message ready to send |
-| "What am I paying for every month?" (with a statement) | Every repeating charge, price rise, fee and possible double charge |
-| "Is this settlement email real?" | A check against the official source before you click |
-| "My flight was cancelled" | Which rules apply and what you're owed |
+- **Three questions at most**, in one message, once.
+- **Only ones that change the answer.** If two opposite answers lead to the same result, the question gets dropped.
+- **No questions when none are needed.** Facts and quick lookups go straight through.
+- **Say "go" to skip.** It makes its best guess and tells you what it guessed.
+- **It finishes.** You get the message, the plan or the pick, not a list of ideas.
 
-## How the total stays honest
+It knows the best questions for [36 everyday wishes](skills/good-genie/references/wishes.md): texting back, gifts, trips, dinner, resumes, hard talks, studying, decisions and more.
 
-| Pile | What goes in it | In the total? |
-|---|---|---|
-| **Yours** | A record shows it's owed to you | Yes |
-| **Worth claiming** | The facts fit a rule, but nobody has agreed yet | Yes, shown separately |
-| **Go look** | Free searches only you can run | No, and no guess at the amount |
-| **Stop the leak** | What you'd save each year | No, shown on its own |
+## Why it exists
 
-The report script enforces this. It refuses an amount on a "Go look" item, refuses a claim with no evidence, and stops if it sees a full card or Social Security number.
+[Grill Me](https://github.com/mattpocock/skills) by Matt Pocock showed how much better Claude gets when it asks first. It was made for developers and it's thorough on purpose, so sessions can run long. Good Genie is a separate project for everyone else, and it stops at three. If you're planning something big and want every decision tested, use Grill Me.
 
-## How well the scanner works
-
-I tested the statement scanner on 60 simulated years of spending, each with five subscriptions and one real double charge hidden among coffees, groceries and transit rides. It found all 300 subscriptions and all 60 double charges, with 8 wrong subscription flags and 1 wrong double charge. Simulated spending is tidier than a real statement, so treat what it finds as a list to check.
-
-## Your privacy
-
-There's no server and nothing is collected. What you share goes into your own chat with Claude, under your Claude privacy settings. The scripts use only Python's standard library and never go online.
-
-## What it covers
-
-The United States in most detail, flights in the US, UK and EU, and starting points for the UK, EU, Canada, Australia and India. Consumer rules change often, so every fact is marked as checked (with a date) or needing a check, and Claude is told to open the official page before quoting one.
-
-Found a rule that's out of date? [Open an issue](../../issues) with a link to the official page.
+You can also just add "ask me three questions first" to any request. This saves you remembering to, and it already knows what to ask.
 
 ## Working on it
 
@@ -61,12 +51,10 @@ python -m unittest discover tests
 python tools/build.py
 ```
 
-The skill is in [`skills/couch-money`](skills/couch-money). The website is `index.html` and `site/`.
+The best way to help is to improve [`wishes.md`](skills/good-genie/references/wishes.md). A good question passes one test: opposite answers would change what you hand back.
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE): use it, change it and share it for anything that isn't commercial. Fonts are Bagel Fat One and Figtree, under the SIL Open Font License.
+[PolyForm Noncommercial 1.0.0](LICENSE). The typeface is Gabarito, under the SIL Open Font License.
 
-The voice assistant that used to live here is on the [`jarvis-app`](../../tree/jarvis-app) branch.
-
-Couch Money is an independent project. It isn't made or endorsed by Anthropic, and it gives general information, not legal or tax advice.
+Good Genie is an independent project. It isn't made or endorsed by Anthropic. Earlier projects from this repo are on the [`couch-money`](../../tree/couch-money) and [`jarvis-app`](../../tree/jarvis-app) branches.

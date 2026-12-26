@@ -1,8 +1,6 @@
 {
-  "name": "couch-money",
+  "name": "good-genie",
   "owner": { "name": "Pranesh Padmanathan" },
-  "description": "Find the money you forgot about.",
-  "plugins": [
-    { "name": "couch-money", "source": "./", "description": "Finds money you're owed or leaking, gives you one honest total, and writes the message that gets it back." }
-  ]
+  "description": "Three questions, then it's done.",
+  "plugins": [{ "name": "good-genie", "source": "./", "description": "Asks up to three quick questions, then hands you the finished thing." }]
 }

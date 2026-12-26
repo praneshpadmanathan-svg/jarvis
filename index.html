@@ -3,102 +3,109 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Couch Money: find the money you forgot about</title>
-<meta name="description" content="A skill for Claude that checks the places people forget money, gives you one honest total, and writes the message that gets it back.">
-<meta property="og:title" content="Check your couch.">
-<meta property="og:description" content="A skill for Claude that finds money you're owed and writes the message that gets it back.">
+<title>Good Genie: three questions, then it's done</title>
+<meta name="description" content="A skill for Claude. It asks up to three quick questions, then hands you the finished thing.">
+<meta property="og:title" content="AI is a bad genie. Here's a good one.">
+<meta property="og:description" content="Three quick questions, then the finished thing. A skill for Claude.">
 <meta property="og:image" content="/site/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#c7e0e8">
+<meta name="theme-color" content="#ffc629">
 <link rel="icon" href="/site/icon.svg" type="image/svg+xml">
-<link rel="preload" href="/site/fonts/bagel-fat-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/site/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site/style.css">
 </head>
 <body>
-<header class="room">
-  <nav><a class="mark" href="/">Couch Money</a><a href="https://github.com/praneshpadmanathan-svg/jarvis">GitHub</a></nav>
-  <h1>Check your couch.</h1>
-  <p class="lede">Couch Money is a skill for Claude. It looks in the places people forget money, gives you one honest total, and writes the message that gets it back.</p>
-  <p class="acts"><a class="btn" href="/download/couch-money.skill" download>Download the skill</a><a class="quiet" href="#add">How to add it</a></p>
-
-  <svg id="couch" viewBox="0 -70 1000 520" role="group" aria-label="A red couch. Lift a cushion to see what might be under it.">
-    <defs>
-      <pattern id="w" width="11" height="11" patternUnits="userSpaceOnUse"><path d="M1.5 0V11" stroke="#7e1712" stroke-opacity=".28" stroke-width="3"/></pattern>
-      <g id="back"><rect width="232" height="184" rx="34" fill="#d8392c"/><rect width="232" height="184" rx="34" fill="url(#w)"/></g>
-      <g id="seat"><rect width="238" height="88" rx="28" fill="#e2473a"/><rect width="238" height="88" rx="28" fill="url(#w)"/></g>
-      <g id="coin"><circle r="19" fill="#f5b82e" stroke="#b97a08" stroke-width="4"/></g>
-      <g id="bill"><rect x="-32" y="-16" width="64" height="32" rx="4" fill="#4a9a66" stroke="#24613b" stroke-width="4"/><circle r="7" fill="#24613b"/></g>
-      <clipPath id="deck"><rect x="140" y="200" width="720" height="114"/></clipPath>
-    </defs>
-    <path d="M120 385h34l-8 55h-16zM846 385h34l-10 55h-16z" fill="#4b2f1d"/>
-    <rect x="88" y="34" width="824" height="300" rx="52" fill="#a32219"/>
-    <rect x="146" y="60" width="708" height="190" rx="30" fill="#3d0b0a"/>
-
-    <!-- things behind the back cushions -->
-    <g transform="translate(264 200)"><rect x="-58" y="-34" width="116" height="54" rx="6" fill="#fff" stroke="#17203c" stroke-width="4"/><path d="M26-34v54" stroke="#17203c" stroke-width="3" stroke-dasharray="6 6"/><path d="M-44-18h48M-44-4h32" stroke="#17203c" stroke-width="5"/></g>
-    <g transform="translate(500 196)"><rect x="-50" y="-40" width="100" height="66" rx="4" fill="#fff" stroke="#17203c" stroke-width="4"/><path d="M-8-26h16v12h12v16H8v12H-8V2h-12v-16h12z" fill="#c93226"/></g>
-    <g transform="translate(736 200)"><rect x="-46" y="-38" width="92" height="60" rx="8" fill="#f5b82e" stroke="#17203c" stroke-width="4"/><circle cx="-20" cy="-12" r="11" fill="#17203c"/><path d="M4-18h28M4-4h28" stroke="#17203c" stroke-width="5"/></g>
-
-    <g class="c" data-i="0" tabindex="0" role="button" aria-pressed="false" aria-label="Flights"><g class="lift up"><use href="#back" x="148" y="62"/></g></g>
-    <g class="c" data-i="1" tabindex="0" role="button" aria-pressed="false" aria-label="Medical bills"><g class="lift up"><use href="#back" x="384" y="62"/></g></g>
-    <g class="c" data-i="2" tabindex="0" role="button" aria-pressed="false" aria-label="Old jobs"><g class="lift up"><use href="#back" x="620" y="62"/></g></g>
-
-    <rect x="88" y="300" width="824" height="96" rx="22" fill="#b92a1f"/><rect x="88" y="300" width="824" height="96" rx="22" fill="url(#w)"/>
-    <rect x="140" y="236" width="720" height="78" fill="#3d0b0a"/>
-    <g clip-path="url(#deck)">
-    <g transform="translate(230 288)"><use href="#bill" transform="rotate(-9)"/><use href="#coin" x="48" y="4"/><use href="#coin" x="78" y="8"/></g>
-    <g transform="translate(470 286)"><rect x="-44" y="-26" width="84" height="50" rx="7" fill="#3f63b8" stroke="#17203c" stroke-width="4"/><rect x="-30" y="-12" width="84" height="50" rx="7" fill="#3f63b8" stroke="#17203c" stroke-width="4"/><path d="M-30 2h84" stroke="#17203c" stroke-width="9"/></g>
-    <g transform="translate(716 290)"><use href="#coin"/><use href="#coin" x="36" y="6"/><path d="M-62-14a26 26 0 0 1 44 0M-14 14a26 26 0 0 1-48-4" fill="none" stroke="#fff" stroke-width="7"/></g>
-    </g>
-
-    <g class="c" data-i="3" tabindex="0" role="button" aria-pressed="false" aria-label="Unclaimed property"><g class="lift tilt" style="transform-origin:374px 306px"><use href="#seat" x="140" y="226"/></g></g>
-    <g class="c" data-i="4" tabindex="0" role="button" aria-pressed="false" aria-label="Double charges"><g class="lift tilt" style="transform-origin:612px 306px"><use href="#seat" x="381" y="226"/></g></g>
-    <g class="c" data-i="5" id="peek" tabindex="0" role="button" aria-pressed="false" aria-label="Subscriptions"><g class="lift tilt" style="transform-origin:852px 306px"><use href="#seat" x="622" y="226"/></g></g>
-
-    <g fill="#c93226"><rect x="28" y="140" width="124" height="262" rx="54"/><rect x="848" y="140" width="124" height="262" rx="54"/></g>
-    <g fill="url(#w)"><rect x="28" y="140" width="124" height="262" rx="54"/><rect x="848" y="140" width="124" height="262" rx="54"/></g>
-  </svg>
+<header>
+  <nav><a class="mark" href="/">Good Genie</a><a href="https://github.com/praneshpadmanathan-svg/jarvis">GitHub</a></nav>
+  <div class="hero">
+    <div>
+      <h1>AI is a bad genie. Here’s a good one.</h1>
+      <p>A bad genie grants exactly what you said. Good Genie asks up to three quick questions, then hands you the finished thing.</p>
+      <p class="acts"><a class="btn" href="/download/good-genie.skill" download>Download for Claude</a><a href="#add">How to add it</a></p>
+    </div>
+    <button id="lamp" type="button" aria-label="Switch between the good genie and the bad genie"><svg xmlns="http://www.w3.org/2000/svg" viewBox="60 40 480 730" class="good" aria-hidden="true"><defs>
+<linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8dbd"/><stop offset=".55" stop-color="#f9589a"/><stop offset="1" stop-color="#d42d79"/></linearGradient>
+<linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c79a"/><stop offset=".55" stop-color="#8fa36b"/><stop offset="1" stop-color="#5f7442"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6d0"/><stop offset=".45" stop-color="#ffe27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>
+<linearGradient id="shade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a6b59"/><stop offset=".45" stop-color="#17a183"/><stop offset="1" stop-color="#0a5c4d"/></linearGradient>
+<linearGradient id="brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a4b12"/><stop offset=".4" stop-color="#f0a63a"/><stop offset="1" stop-color="#8a4b12"/></linearGradient>
+<clipPath id="sh"><path d="M218 520H382L452 668H148Z"/></clipPath>
+</defs><circle class="glow" cx="300" cy="560" r="290" fill="url(#glow)"/>
+<ellipse cx="300" cy="752" rx="150" ry="12" fill="#2a1245" opacity=".16"/>
+<path d="M284 660h32v56h-32z" fill="url(#brass)"/><path d="M222 750c0-26 34-40 78-40s78 14 78 40z" fill="url(#brass)"/>
+<g class="smoke"><path class="body" d="M288 532C288 500 226 494 222 452C218 418 262 404 266 374C172 352 142 268 186 186C226 108 374 108 414 186C458 268 428 352 346 376C350 412 300 424 300 452C302 480 320 498 316 532Z" fill="url(#gg)"/>
+<path d="M300 128c-14-34 22-62 44-42c16 16-4 38-18 24" fill="none" stroke="url(#gg)" stroke-width="15" stroke-linecap="round" class="curl"/>
+<path d="M206 214c10-38 38-62 74-70" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="13" stroke-linecap="round"/>
+<path d="M240 446c-4-22 34-34 42-62" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="9" stroke-linecap="round"/>
+<path class="arm l" d="M186 300c-34 6-58 30-52 52c8 18 36 2 62-14" fill="url(#gg)"/><path class="arm r" d="M414 300c34 6 58 30 52 52c-8 18-36 2-62-14" fill="url(#gg)"/>
+<g class="face-good"><ellipse cx="258" cy="236" rx="16" ry="21" fill="#2a1245"/><ellipse cx="342" cy="236" rx="16" ry="21" fill="#2a1245"/><circle cx="264" cy="228" r="6" fill="#fff"/><circle cx="348" cy="228" r="6" fill="#fff"/><path d="M236 198q20-14 40-4M324 194q20-10 40 4" fill="none" stroke="#2a1245" stroke-width="8" stroke-linecap="round"/><path d="M270 286q30 30 60 0" fill="none" stroke="#2a1245" stroke-width="9" stroke-linecap="round"/><ellipse cx="222" cy="274" rx="17" ry="10" fill="#fff" opacity=".35"/><ellipse cx="378" cy="274" rx="17" ry="10" fill="#fff" opacity=".35"/></g>
+<g class="face-bad"><path d="M238 236h42a21 21 0 0 1-42 0zM320 236h42a21 21 0 0 1-42 0z" fill="#2a1245"/><path d="M232 212l50 14M368 212l-50 14" stroke="#2a1245" stroke-width="10" stroke-linecap="round"/><path d="M272 296q34 12 62-14" fill="none" stroke="#2a1245" stroke-width="9" stroke-linecap="round"/></g></g>
+<path d="M218 520H382L452 668H148Z" fill="url(#shade)"/><g clip-path="url(#sh)"><path d="M216.8 520L144.8 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M227.2 520L164.20000000000002 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M237.6 520L183.60000000000002 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M248.0 520L203.0 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M258.4 520L222.4 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M268.8 520L241.8 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M279.2 520L261.2 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M289.6 520L280.6 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M300.0 520L300.0 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M310.4 520L319.4 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M320.8 520L338.8 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M331.2 520L358.2 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M341.6 520L377.6 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M352.0 520L397.0 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M362.4 520L416.4 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M372.8 520L435.79999999999995 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/><path d="M383.2 520L455.2 668" stroke="#06463b" stroke-opacity=".35" stroke-width="3"/></g>
+<path d="M218 520H382" stroke="#f0a63a" stroke-width="9" stroke-linecap="round"/><path d="M148 668H452" stroke="#f0a63a" stroke-width="9" stroke-linecap="round"/>
+<g class="chain"><path d="M398 670v42" stroke="#8a4b12" stroke-width="4" stroke-dasharray="1 8" stroke-linecap="round"/><circle cx="398" cy="722" r="9" fill="#f0a63a"/></g></svg><span id="lampnote">Tap me</span></button>
+  </div>
 </header>
 
-<section class="floor" aria-live="polite">
-  <div><h2 id="ft">Lift a cushion</h2><p id="fp">Each one hides something people really are owed. You can check all of these for free, with or without the skill.</p></div>
+<section class="try" id="try">
+  <h2>Same wish, two genies</h2>
+  <p class="wish">What should I make for dinner?</p>
+  <div class="two">
+    <article class="bad">
+      <h3>Bad genie</h3>
+      <div class="dump" aria-hidden="true"><b>25 Easy Dinner Ideas!</b><ol><li>Spaghetti Bolognese</li><li>Chicken stir-fry</li><li>Tacos</li><li>Homemade pizza</li><li>Grilled salmon</li><li>Vegetable curry</li><li>Caesar salad</li><li>Beef stew</li></ol></div>
+      <p>You still don’t know what’s for dinner.</p>
+    </article>
+    <article class="good">
+      <h3>Good genie</h3>
+      <form id="qs">
+        <fieldset><legend>How long have you got?</legend><label><input type="radio" name="t" value="q">15 minutes</label><label><input type="radio" name="t" value="l">45 minutes</label></fieldset>
+        <fieldset><legend>Who’s eating?</legend><label><input type="radio" name="w" value="m">Just me</label><label><input type="radio" name="w" value="k">Me and the kids</label></fieldset>
+        <fieldset><legend>What needs using up?</legend><label><input type="radio" name="h" value="e">Eggs</label><label><input type="radio" name="h" value="c">Chicken</label><label><input type="radio" name="h" value="n">Not much</label></fieldset>
+      </form>
+      <div id="out" aria-live="polite"><p class="hint">Tap your answers. This one really works.</p></div>
+    </article>
+  </div>
 </section>
 
 <main>
-  <section class="split">
+  <section class="cols">
+    <h2>It works on almost anything</h2>
     <div>
-      <h2>One number you can trust</h2>
-      <p>Money goes in the total only when there's a record of it, or a rule that fits and an amount you can work out. Anything else is listed without a number.</p>
-      <dl>
-        <dt>Yours</dt><dd>A record shows it's owed to you.</dd>
-        <dt>Worth claiming</dt><dd>The facts fit, and the message is written.</dd>
-        <dt>Go look</dt><dd>Free official searches that only you can run.</dd>
-        <dt>Stop the leak</dt><dd>What you'd save each year, kept out of the total.</dd>
-      </dl>
-      <p><a href="/site/example.html">Open the full example</a></p>
+      <p>It knows the three questions that matter most for 36 everyday wishes. For anything else, it works them out.</p>
+      <ul class="wishes"><li>What do I text back?</li><li>Plan my mom’s birthday</li><li>A gift for my boss</li><li>Four days in Lisbon</li><li>Help me study for Friday</li><li>I have too much to do</li><li>Should I take the job?</li><li>Fix my resume</li><li>Write a toast</li><li>Which laptop should I buy?</li></ul>
     </div>
-    <a class="shot" href="/site/example.html"><img src="/site/example.webp" width="800" height="1000" alt="Example results page with made-up numbers. It shows a total of $316.32 above a list of what to claim." loading="lazy"></a>
   </section>
 
-  <section id="add">
+  <section class="cols">
+    <h2>The deal</h2>
+    <dl>
+      <dt>Three questions at most</dt><dd>In one message, once. If it doesn’t need to ask, it doesn’t.</dd>
+      <dt>Only ones that change the answer</dt><dd>If both answers lead to the same place, the question gets dropped.</dd>
+      <dt>Or just say “go”</dt><dd>It makes its best guess and tells you what it guessed.</dd>
+      <dt>Then it’s finished</dt><dd>The message, the plan, the pick. Not a list of ideas.</dd>
+    </dl>
+  </section>
+
+  <section class="cols" id="add">
     <h2>Add it to Claude</h2>
-    <ol>
-      <li><b>Download</b> <a href="/download/couch-money.skill" download>couch-money.skill</a>.</li>
-      <li><b>Open <a href="https://claude.ai/plugins">claude.ai/plugins</a></b>, choose Add, then Upload plugin, and pick the file. You'll need code execution turned on in Settings, under Capabilities.</li>
-      <li><b>Say “check my couch.”</b> Answer one message. Share a bank statement if you'd like a closer look.</li>
+    <ol class="steps">
+      <li><a href="/download/good-genie.skill" download>Download good-genie.skill</a>.</li>
+      <li>Open <a href="https://claude.ai/plugins">claude.ai/plugins</a>, choose Add, then Upload plugin, and pick the file. Code execution needs to be on, in Settings under Capabilities.</li>
+      <li>Ask for something the way you normally would. Or start with “genie”.</li>
     </ol>
   </section>
 
-  <section>
-    <h2>What people ask first</h2>
-    <details><summary>Does it get into my bank account?</summary><p>No. It works from what you tell it, plus a statement or your email if you choose to share them. It never asks for a password, a full card number or a Social Security number.</p></details>
-    <details><summary>Where does my information go?</summary><p>Into your chat with Claude, under your own Claude privacy settings. Couch Money has no server and collects nothing.</p></details>
-    <details><summary>Will it find money for everyone?</summary><p>No. Some people get a total of zero, and it says so. You still get the list of free searches.</p></details>
-    <details><summary>Does it send things for me?</summary><p>Only after you've seen the exact message and said yes. Most people copy it and send it themselves.</p></details>
-    <details><summary>Which countries does it cover?</summary><p>The United States in most detail, and flights in the US, UK and EU. It has starting points for the UK, EU, Canada, Australia and India.</p></details>
+  <section class="cols">
+    <h2>Fair questions</h2>
+    <div>
+      <details><summary>Can’t I just tell Claude to ask me questions?</summary><p>Yes, and you should if you don’t want to install anything. Good Genie saves you remembering, keeps it to three, and already knows what to ask for common things.</p></details>
+      <details><summary>Will it slow me down?</summary><p>It adds one message, and only when your answer would change the result. Facts and quick lookups go straight through.</p></details>
+      <details><summary>What happens to my answers?</summary><p>They stay in your chat with Claude, under your own privacy settings. Good Genie has no server and collects nothing.</p></details>
+      <details><summary>Where did the idea come from?</summary><p>From Grill Me by Matt Pocock, a hugely popular skill that makes Claude interview developers before it builds. Good Genie is a separate project for everyone else, with a limit of three.</p></details>
+    </div>
   </section>
 </main>
-<footer><p>Couch Money is an independent project and isn't made or endorsed by Anthropic. It gives general information, not legal or tax advice. Facts on this page were checked on 25 December 2026.</p></footer>
-<script src="/site/couch.js"></script>
+<footer><p>Good Genie is an independent project. It isn’t made or endorsed by Anthropic.</p></footer>
+<script src="/site/genie.js"></script>
 </body>
 </html>
